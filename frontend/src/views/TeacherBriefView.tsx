@@ -59,31 +59,48 @@ export function TeacherBriefView({
     Record<string, TeacherFeedbackUpdate>
   >({});
 
+  const buildMixedRoomIds = useCallback((pool: StudentSummary[]) => {
+    const es = pool.filter((s) => s.l1 === 'es');
+    const pt = pool.filter((s) => s.l1 === 'pt');
+    const pick = (group: StudentSummary[], count: number) => {
+      const chosen: StudentSummary[] = [];
+      // Prefer mix of well-known (longer) and short/partially-known
+      const known = group.filter((s) => s.events_absorbed >= 50);
+      const shorter = group.filter((s) => s.events_absorbed < 50);
+      if (known[0]) chosen.push(known[0]);
+      if (shorter[0]) chosen.push(shorter[0]);
+      for (const s of group) {
+        if (chosen.length >= count) break;
+        if (!chosen.some((c) => c.id === s.id)) chosen.push(s);
+      }
+      return chosen.slice(0, count).map((s) => s.id);
+    };
+    return [...pick(es, 3), ...pick(pt, 2)];
+  }, []);
+
+  const buildStrugglingRoomIds = useCallback((pool: StudentSummary[]) => {
+    const byMastery = (a: StudentSummary, b: StudentSummary) => a.mean_mastery - b.mean_mastery;
+    const es = pool.filter((s) => s.l1 === 'es').sort(byMastery);
+    const pt = pool.filter((s) => s.l1 === 'pt').sort(byMastery);
+    const chosen = [...es.slice(0, 3), ...pt.slice(0, 2)].map((s) => s.id);
+    if (chosen.length < 5) {
+      for (const s of [...pool].sort(byMastery)) {
+        if (chosen.length >= 5) break;
+        if (!chosen.includes(s.id)) chosen.push(s.id);
+      }
+    }
+    return chosen;
+  }, []);
+
   // Pre-select an illustrative mixed drop-in class of 5 students (3 ES + 2 PT mixing well-known & short/partially-known)
   useEffect(() => {
     if (students.length === 0) return;
     setRoomIds((prev) => {
       const valid = prev.filter((id) => students.some((s) => s.id === id));
       if (valid.length >= 2) return valid;
-
-      const es = students.filter((s) => s.l1 === 'es');
-      const pt = students.filter((s) => s.l1 === 'pt');
-      const pick = (pool: StudentSummary[], count: number) => {
-        const chosen: StudentSummary[] = [];
-        // Prefer mix of well-known (longer) and short/partially-known
-        const known = pool.filter((s) => s.events_absorbed >= 50);
-        const shorter = pool.filter((s) => s.events_absorbed < 50);
-        if (known[0]) chosen.push(known[0]);
-        if (shorter[0]) chosen.push(shorter[0]);
-        for (const s of pool) {
-          if (chosen.length >= count) break;
-          if (!chosen.some((c) => c.id === s.id)) chosen.push(s);
-        }
-        return chosen.slice(0, count).map((s) => s.id);
-      };
-      return [...pick(es, 3), ...pick(pt, 2)];
+      return buildMixedRoomIds(students);
     });
-  }, [students]);
+  }, [students, buildMixedRoomIds]);
 
   const fetchBrief = useCallback(async (ids: string[], llm: boolean) => {
     if (ids.length < 2) return;
@@ -111,7 +128,10 @@ export function TeacherBriefView({
   );
 
   const availableToAdd = useMemo(
-    () => students.filter((s) => !roomIds.includes(s.id)),
+    () =>
+      students
+        .filter((s) => !roomIds.includes(s.id))
+        .sort((a, b) => a.mean_mastery - b.mean_mastery),
     [students, roomIds],
   );
 
@@ -232,6 +252,9 @@ export function TeacherBriefView({
               <span className="font-semibold text-slate-900">{st.name}</span>
               <L1Badge l1={st.l1} size="xs" />
               <HistoryTagBadge kind={st.kind} tag={st.history.history_tag} />
+              <span className={`text-[10px] font-medium tabular-nums ${masteryColor(st.mean_mastery)}`}>
+                {pct(st.mean_mastery)}
+              </span>
               <span className="text-[10px] text-slate-400 tabular-nums">{st.events_absorbed} ev</span>
               <button
                 type="button"
@@ -265,11 +288,33 @@ export function TeacherBriefView({
               </option>
               {availableToAdd.map((s) => (
                 <option key={s.id} value={s.id}>
-                  {s.name} ({s.l1.toUpperCase()} · {s.kind === 'new' ? 'cold start' : `${s.events_absorbed} ev`})
+                  {s.name} ({s.l1.toUpperCase()} · {pct(s.mean_mastery)} · {s.kind === 'new' ? 'cold start' : `${s.events_absorbed} ev`})
                 </option>
               ))}
             </select>
           </div>
+
+          <button
+            type="button"
+            disabled={students.length < 2}
+            onClick={() => setRoomIds(buildStrugglingRoomIds(students))}
+            title="Load 5 lowest-mastery learners (3 ES + 2 PT) to inspect shared room blind spots"
+            className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-medium text-rose-700 transition-colors hover:bg-rose-100 disabled:opacity-50"
+          >
+            <Flame className="h-3 w-3" />
+            Struggling Room
+          </button>
+
+          <button
+            type="button"
+            disabled={students.length < 2}
+            onClick={() => setRoomIds(buildMixedRoomIds(students))}
+            title="Reset to the default mixed ES/PT room"
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100 disabled:opacity-50"
+          >
+            <Users className="h-3 w-3" />
+            Mixed Room
+          </button>
 
           <button
             type="button"
