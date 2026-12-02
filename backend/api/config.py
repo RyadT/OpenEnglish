@@ -9,6 +9,10 @@ ROOT = Path(__file__).resolve().parents[2]
 MODEL_PATH = ROOT / "models" / "global_model"
 PRIOR_ONLY_MODEL_PATH = ROOT / "models" / "global_model_prior_only"
 DEMO_LEARNERS_PATH = ROOT / "models" / "demo_learners.json"
+# Small committed artifacts written by scripts/run_benchmarks.py, so the API runs from a fresh clone
+# without the (gitignored, ~0.5 GB) HLR data: the item table and the demo learners' raw events.
+ITEMS_TABLE_PATH = ROOT / "models" / "items.parquet"
+DEMO_EVENTS_PATH = ROOT / "models" / "demo_learner_events.parquet"
 RESULTS_DIR = ROOT / "results" / "benchmarks"
 
 # Optional prose layer: local LFM2.5-230M behind mlx_lm.server (OpenAI-compatible). Never on the

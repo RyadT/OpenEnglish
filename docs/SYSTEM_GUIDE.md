@@ -57,7 +57,7 @@ flowchart TD
 ## 2. The Data
 
 ### 2.1 Training Dataset (Duolingo HLR Traces)
-We build and validate the model on real longitudinal language-learning data from the **Duolingo Half-Life Regression (HLR)** dataset (Settles & Meeder, ACL 2016), processed by [build_hlr_slice.py](file:///Users/ryadtaleb/Code/OpenEnglish/scripts/build_hlr_slice.py) and loaded in [data.py](file:///Users/ryadtaleb/Code/OpenEnglish/backend/engine/data.py).
+We build and validate the model on real longitudinal language-learning data from the **Duolingo Half-Life Regression (HLR)** dataset (Settles & Meeder, ACL 2016), processed by [build_hlr_slice.py](../scripts/build_hlr_slice.py) and loaded in [data.py](../backend/engine/data.py).
 
 We filter the raw 12.85M-row dataset down to Open English's exact core demographic: **people learning English whose interface language (L1) is Spanish or Portuguese**.
 
@@ -83,7 +83,7 @@ One row represents a learner practicing one specific English lexeme during a sin
 > 2. **We intentionally ignore Duolingo's `history_seen` and `history_correct` columns.** Those columns summarize activity from *before* the 12-day observation window. Using them would cheat on cold-start evaluation by leaking "warm" past performance into a supposedly brand-new student.
 
 ### 2.2 Mapping 2,980 Words into 18 ESL Grammar Skills
-Every lexeme in Duolingo carries an Apertium linguistic tag (e.g., `<pr>` for preposition, `<vblex><past>` for past-tense verb). [build_hlr_slice.py](file:///Users/ryadtaleb/Code/OpenEnglish/scripts/build_hlr_slice.py#L24-L96) deterministically maps all 2,980 lexemes into **$K = 18$ ESL grammar skills** ([skills.py](file:///Users/ryadtaleb/Code/OpenEnglish/backend/engine/skills.py)), which also group into 4 broader families used by the format bandit:
+Every lexeme in Duolingo carries an Apertium linguistic tag (e.g., `<pr>` for preposition, `<vblex><past>` for past-tense verb). [build_hlr_slice.py](../scripts/build_hlr_slice.py#L25-L97) deterministically maps all 2,980 lexemes into **$K = 18$ ESL grammar skills** ([skills.py](../backend/engine/skills.py)), which also group into 4 broader families used by the format bandit:
 
 | Skill Family | Skills ($K = 18$ total) |
 |---|---|
@@ -93,7 +93,7 @@ Every lexeme in Duolingo carries an Apertium linguistic tag (e.g., `<pr>` for pr
 | **Vocabulary & nouns** | `core_nouns`, `plural_nouns`, `modifiers_adj_adv`, `other_vocab` |
 
 ### 2.3 Curated Practice Bank (Live Prototype)
-For the interactive student experience, [exercise_bank.py](file:///Users/ryadtaleb/Code/OpenEnglish/backend/api/exercise_bank.py) provides **54 curated Open English exercises** (18 skills × 3 remediation formats: `error_spot`, `fill_blank`, `mini_dialogue`), each targeting a classic Spanish/Portuguese-to-English interference error (for instance, *"I have 25 years"* or *"It depends of the weather"*).
+For the interactive student experience, [exercise_bank.py](../backend/api/exercise_bank.py) provides **54 curated Open English exercises** (18 skills × 3 remediation formats: `error_spot`, `fill_blank`, `mini_dialogue`), each targeting a classic Spanish/Portuguese-to-English interference error (for instance, *"I have 25 years"* or *"It depends of the weather"*).
 
 Each exercise names its target English word (e.g., `am`, `on`, `went`). At startup, `link_bank()` matches that `(skill, target_word)` to the corresponding lexeme(s) in our fitted HLR model so the exercise inherits a **data-estimated difficulty** $\beta_i$ (defaulting to $\beta = 0$, the skill mean, if the word isn't in the HLR vocabulary).
 
@@ -119,7 +119,7 @@ $$\sigma(x) = \frac{1}{1 + e^{-x}}$$
 - When the sum is positive (e.g., $+2$), $\sigma(+2) \approx 88\%$ error chance (very hard).
 
 ### 3.2 The Exact Hierarchical Generative Model
-Implemented in [model.py](file:///Users/ryadtaleb/Code/OpenEnglish/backend/engine/model.py).
+Implemented in [model.py](../backend/engine/model.py).
 
 **Layer 1 — Population prior over a student's 18 latent skills:**
 
@@ -154,7 +154,7 @@ $$a_{u,i} = c + \beta_i + \lambda_k \log(1 + \Delta t) - \gamma_k \log(1 + N_{uk
 
 There is one subtle catch. We don't know a student's *exact* $\theta_{u,k}$ — we have a bell curve of plausible values $\mathcal{N}(m_{u,k}, P_{kk})$. Because the sigmoid curve is curved rather than a straight line, plugging in just the center $m_{u,k}$ is slightly optimistic when error rates are small (5–10%). Instead, we average the sigmoid across the whole bell curve of uncertainty!
 
-**Math ([model.py](file:///Users/ryadtaleb/Code/OpenEnglish/backend/engine/model.py#L43-L57), `#L127-L132`):**
+**Math ([model.py](../backend/engine/model.py#L43-L57), `#L127-L132`):**
 Let a student's effective mean (including accumulated practice) be $m^{\text{eff}}_{u,k} = m_{u,k} + \gamma_k \log(1 + N_{uk})$, and let $\bar{\eta} = c + \lambda_k \log(1 + 24) - m^{\text{eff}}_{u,k}$ with variance $v = P_{kk}$. We compute the exact expected error rate using **10-node Gauss–Hermite quadrature** (10 weighted sample points $(x_q, w_q)$ across the standard normal bell curve):
 
 $$\mathbb{E}_{\eta \sim \mathcal{N}(\bar{\eta}, v)}\!\left[\sigma(\eta)\right] \approx \sum_{q=1}^{10} w_q \, \sigma\!\left(\bar{\eta} + \sqrt{v}\, x_q\right)$$
@@ -170,7 +170,7 @@ $$\text{Mastery}_{u,k} = 1 - \mathbb{E}\!\left[\sigma(\eta)\right]$$
 ### 4.1 Intuition: Solving the Chicken-and-Egg Problem
 Remember that **neither student abilities nor question difficulties are given to us**. If a student misses a word, was the student weak or was the word hard?
 
-We solve this using **Laplace Expectation–Maximization (Laplace-EM)** in [fit.py](file:///Users/ryadtaleb/Code/OpenEnglish/backend/engine/fit.py) on the 70% training split (28,262 learners). Picture an alternating two-step dance repeated up to 25 times until nothing changes:
+We solve this using **Laplace Expectation–Maximization (Laplace-EM)** in [fit.py](../backend/engine/fit.py) on the 70% training split (28,262 learners). Picture an alternating two-step dance repeated up to 25 times until nothing changes:
 
 1. **Step A (Update the World — M-step):** Pretend our current estimates of every student's 18 skills are right. Now ask:
    - Which words did *even strong students* keep missing? Push those words' difficulties $\beta_i$ **up**.
@@ -220,16 +220,16 @@ At convergence, $\mathbf{m}_u = \boldsymbol{\theta}_u$ and the local Gaussian co
 ### 4.3 Post-Fit Regularization & Calibration
 After EM finishes on the training split:
 
-- **Correlation Shrinkage** ([model.py](file:///Users/ryadtaleb/Code/OpenEnglish/backend/engine/model.py#L118-L125)): Convert $\boldsymbol{\Sigma}$ to standard deviations $d_k = \sqrt{\Sigma_{kk}}$ and correlation matrix $R_{jk} = \Sigma_{jk} / (d_j d_k)$, then pull off-diagonal correlations toward zero by $\alpha \in [0, 1]$ while keeping every skill's variance untouched:
+- **Correlation Shrinkage** ([model.py](../backend/engine/model.py#L118-L125)): Convert $\boldsymbol{\Sigma}$ to standard deviations $d_k = \sqrt{\Sigma_{kk}}$ and correlation matrix $R_{jk} = \Sigma_{jk} / (d_j d_k)$, then pull off-diagonal correlations toward zero by $\alpha \in [0, 1]$ while keeping every skill's variance untouched:
   $$\mathbf{R}_{\text{shrunk}} = (1 - \alpha)\mathbf{R} + \alpha \mathbf{I}, \qquad \boldsymbol{\Sigma}_{\text{shrunk}} = \operatorname{diag}(\mathbf{d})\, \mathbf{R}_{\text{shrunk}}\, \operatorname{diag}(\mathbf{d})$$
   Validation tuning chose **$\alpha = 0.3$** — keeping 70% of the empirical cross-skill correlation while preventing overconfident transfer.
-- **Calibration Intercept $c$** ([fit.py](file:///Users/ryadtaleb/Code/OpenEnglish/backend/engine/fit.py#L219-L253)): Replay up to 6,000 *training-pool* learners sequentially through the online filter to get prequential probabilities $p_r$, then find the logit shift $d$ that zeroes total residual errors $\sum_r (e_r - n_r \sigma(\text{logit}(p_r) + d)) = 0$ and add it to $c$. Because this touches only training learners, it introduces zero test leakage.
+- **Calibration Intercept $c$** ([fit.py](../backend/engine/fit.py#L219-L253)): Replay up to 6,000 *training-pool* learners sequentially through the online filter to get prequential probabilities $p_r$, then find the logit shift $d$ that zeroes total residual errors $\sum_r (e_r - n_r \sigma(\text{logit}(p_r) + d)) = 0$ and add it to $c$. Because this touches only training learners, it introduces zero test leakage.
 
 ---
 
 ## 5. Online Updates: Updating One Student in 50 Microseconds
 
-Every live student carries their **own personal state** $\mathcal{N}(\mathbf{m}, \mathbf{P})$ in [learner.py](file:///Users/ryadtaleb/Code/OpenEnglish/backend/engine/learner.py):
+Every live student carries their **own personal state** $\mathcal{N}(\mathbf{m}, \mathbf{P})$ in [learner.py](../backend/engine/learner.py):
 - $\mathbf{m} \in \mathbb{R}^{18}$: Our current best estimate of *this student's* ability on all 18 skills.
 - $\mathbf{P} \in \mathbb{R}^{18 \times 18}$: *This student's* personal uncertainty matrix — diagonals $P_{kk}$ say how unsure we are about skill $k$, and off-diagonals $P_{jk}$ say how linked our remaining uncertainties on skills $j$ and $k$ still are.
 
@@ -281,7 +281,7 @@ $$\mathbf{P}_{\text{new}} = \mathbf{P} - \frac{\mathbf{P}_{:,k}\mathbf{P}_{k,:}}
 > 3. **Blazingly fast:** Every update is $O(K^2)$ with $K = 18$ — about **50 microseconds** on a single CPU core.
 
 ### 5.4 Transparent "Shrinkage" Weight (Prior vs. Student Data)
-For every skill, [store.py](file:///Users/ryadtaleb/Code/OpenEnglish/backend/api/store.py#L203-L220) reports how much of the student's current estimate comes from their own evidence vs. the population prior:
+For every skill, [store.py](../backend/api/store.py#L201-L218) reports how much of the student's current estimate comes from their own evidence vs. the population prior:
 
 $$\text{data\_weight}_k = \operatorname{clip}\!\left(1 - \frac{P_{kk}}{\Sigma_{kk}},\, 0,\, 1\right), \qquad \text{prior\_weight}_k = 1 - \text{data\_weight}_k$$
 
@@ -298,7 +298,7 @@ At first glance, "always serve the skill with the lowest score" sounds obvious. 
 - It ignores which items teach the engine the most about *other* correlated skills.
 
 ### 6.2 Step 1: Choosing *What* to Practice (Thompson Sampling + ZPD + Info Gain)
-Implemented in `ExerciseSelector` ([selector.py](file:///Users/ryadtaleb/Code/OpenEnglish/backend/engine/selector.py#L71-L161)). On every decision:
+Implemented in `ExerciseSelector` ([selector.py](../backend/engine/selector.py#L71-L161)). On every decision:
 
 1. **Thompson Sampling Draw (Automatic Exploration vs. Exploitation):**
    Take one random draw from the student's current 18-skill bell curve using Cholesky factorization ($\mathbf{P} = \mathbf{L}\mathbf{L}^T$):
@@ -329,7 +329,7 @@ Implemented in `ExerciseSelector` ([selector.py](file:///Users/ryadtaleb/Code/Op
    We pick the candidate with the highest score ($\arg\max_i \text{score}(i)$) and return the full breakdown (ZPD, need, info gain, and top 3 spillover skills) as a transparent rationale.
 
 ### 6.3 Step 2: Choosing *How* to Practice (Contextual Format Bandit)
-Different learners respond better to different remediation styles (`error_spot`, `fill_blank`, `mini_dialogue`). Once the target skill $k$ is chosen in [store.py](file:///Users/ryadtaleb/Code/OpenEnglish/backend/api/store.py#L302-L308), `FormatBandit` ([selector.py](file:///Users/ryadtaleb/Code/OpenEnglish/backend/engine/selector.py#L165-L211)) picks the exercise format using **contextual Thompson sampling**.
+Different learners respond better to different remediation styles (`error_spot`, `fill_blank`, `mini_dialogue`). Once the target skill $k$ is chosen in [store.py](../backend/api/store.py#L300-L306), `FormatBandit` ([selector.py](../backend/engine/selector.py#L165-L211)) picks the exercise format using **contextual Thompson sampling**.
 
 - **Context vector** $\mathbf{x} \in \mathbb{R}^6$:
   $$\mathbf{x} = \big[1,\; \mathbb{I}(\text{L1}=\text{pt}),\; \mathbb{I}(\text{mastery} < 0.85),\; \mathbb{I}(\text{pronouns\_det}),\; \mathbb{I}(\text{verbs}),\; \mathbb{I}(\text{vocab})\big]$$
@@ -344,7 +344,7 @@ Different learners respond better to different remediation styles (`error_spot`,
 
 ## 7. Product Layer: Drop-In Teacher Brief, Feedback Loop & Guarded LLM
 
-In Open English's 24/7 drop-in live classes, a teacher often meets 2–8 mixed Spanish/Portuguese students seconds before class begins. The engine turns raw posteriors into a **30-second pre-class cheat sheet** ([brief.py](file:///Users/ryadtaleb/Code/OpenEnglish/backend/api/brief.py)).
+In Open English's 24/7 drop-in live classes, a teacher often meets 2–8 mixed Spanish/Portuguese students seconds before class begins. The engine turns raw posteriors into a **30-second pre-class cheat sheet** ([brief.py](../backend/api/brief.py)).
 
 ### 7.1 Ranking Shared Blind Spots & At-Risk Students
 Rather than just listing raw scores, we compare every student against a **typical learner** $\boldsymbol{\theta}_{\text{typical}}$ (the learner-weighted average of $\boldsymbol{\mu}_{\text{es}}$ and $\boldsymbol{\mu}_{\text{pt}}$):
@@ -357,17 +357,17 @@ Rather than just listing raw scores, we compare every student against a **typica
    $$\text{Excess}_{u,k} = P\!\left(\text{error}_{u,k} \text{ at current gap } \Delta t_{u,k}\right) - P\!\left(\text{error}_{\text{typical},k} \text{ at } 24\text{ h}\right)$$
    The room's **Top 3 Shared Blind Spots** are the 3 skills with the highest mean $\text{Excess}_{u,k}$ across the students in the room — paired with whether the blind spot is concentrated in Spanish or Portuguese speakers (`|mean_es - mean_pt| > 0.02`) and a ready-to-run 60-second classroom warm-up.
 
-3. **Recurring Error Traps ([store.py](file:///Users/ryadtaleb/Code/OpenEnglish/backend/api/store.py#L235-L244)):**
+3. **Recurring Error Traps ([store.py](../backend/api/store.py#L233-L242)):**
    Per student, specific words are ranked by **excess errors** ($\sum e - \sum n \cdot \hat{p}$), surfacing personal sticking points rather than words that happen to be hard for everyone.
 
 ### 7.2 Closed-Loop 1-Click Teacher Feedback
-Live speech reveals things multiple-choice clicks miss. After class, a teacher can click **Struggled** or **Mastered in speech** on any student-skill pair ([store.py](file:///Users/ryadtaleb/Code/OpenEnglish/backend/api/store.py#L378-L399)):
+Live speech reveals things multiple-choice clicks miss. After class, a teacher can click **Struggled** or **Mastered in speech** on any student-skill pair ([store.py](../backend/api/store.py#L376-L397)):
 - **Struggled** = $2$ errors out of $3$ pseudo-attempts on an average item ($\beta = 0$, $\Delta t = 1$ h).
 - **Mastered in speech** = $0$ errors out of $3$ pseudo-attempts.
 - Fed straight into `update_session` — tempered by $\tau^2 = 4.0$, propagated to correlated skills through $\mathbf{P}$, and with `count_practice = False` (observing someone speak diagnoses their ability; it isn't a vocabulary drill).
 
 ### 7.3 Guarded Optional Local LLM (`LFM2.5-230M`)
-Implemented in [llm.py](file:///Users/ryadtaleb/Code/OpenEnglish/backend/api/llm.py). An optional tiny local model (`LFM2.5-230M-mlx-8bit` on Apple Silicon) can polish the teacher brief's template tips into warmer 1–2 sentence coaching notes. Crucially:
+Implemented in [llm.py](../backend/api/llm.py). An optional tiny local model (`LFM2.5-230M-mlx-8bit` on Apple Silicon) can polish the teacher brief's template tips into warmer 1–2 sentence coaching notes. Crucially:
 - **Never on the statistical critical path:** Every number, ranking, and warm-up is computed deterministically first.
 - **Strict hallucination guard:** If the LLM server is offline, times out (> 8 s), outputs empty/too-long text, or **introduces any number not present in the source facts**, its output is silently rejected and the deterministic template is served instead.
 
@@ -376,16 +376,16 @@ Implemented in [llm.py](file:///Users/ryadtaleb/Code/OpenEnglish/backend/api/llm
 ## 8. Zero-Leakage Evaluation, Benchmarks & Honest Limitations
 
 ### 8.1 Strict Zero-Leakage Protocol
-Evaluated in [evaluate.py](file:///Users/ryadtaleb/Code/OpenEnglish/backend/engine/evaluate.py) and [run_benchmarks.py](file:///Users/ryadtaleb/Code/OpenEnglish/scripts/run_benchmarks.py):
+Evaluated in [evaluate.py](../backend/engine/evaluate.py) and [run_benchmarks.py](../scripts/run_benchmarks.py):
 
 1. **Learner-Level Split (Never Row-Level):** Each learner is hashed deterministically via `md5("oe-split-v1:" + user_id) % 100`:
    - **70% Train** (`28,262` learners): Population EM fit + calibration intercept.
    - **10% Validation** (`4,072` learners): Grid search over $(\alpha, \tau^2, \kappa)$.
    - **20% Test** (`8,037` learners; `919,991` rows): Untouched until final scoring.
-2. **Prequential (Predict-Then-Absorb) Scoring:** For each test learner in chronological order, every row in a session is predicted using *only* the state from **before** that session, and only then are the session's outcomes absorbed. Rows sharing a timestamp never inform each other (enforced by automated tests in [test_evaluate.py](file:///Users/ryadtaleb/Code/OpenEnglish/tests/test_evaluate.py) that flip future outcomes and assert earlier predictions do not change by a single bit).
+2. **Prequential (Predict-Then-Absorb) Scoring:** For each test learner in chronological order, every row in a session is predicted using *only* the state from **before** that session, and only then are the session's outcomes absorbed. Rows sharing a timestamp never inform each other (enforced by automated tests in [test_evaluate.py](../tests/test_evaluate.py) that flip future outcomes and assert earlier predictions do not change by a single bit).
 3. **Temporal-Forward Check:** Freeze the entire population fit at **Day 6** of the dataset and evaluate strictly on held-out test learners who *first appear after Day 6*.
 
-### 8.2 Evaluation Metrics ([metrics.py](file:///Users/ryadtaleb/Code/OpenEnglish/backend/engine/metrics.py))
+### 8.2 Evaluation Metrics ([metrics.py](../backend/engine/metrics.py))
 All metrics are computed at the exact **attempt level** (each row contributes $e$ error attempts and $n - e$ correct attempts):
 
 - **Log-Loss (lower is better):** Measures both ranking accuracy and probability honesty (severely punishes confident wrong predictions):
@@ -395,7 +395,7 @@ All metrics are computed at the exact **attempt level** (each row contributes $e
 - **Adaptive ECE (Expected Calibration Error, lower is better):** Splits attempts into 20 equal-mass probability bins and measures the average gap between predicted error rate and actual error rate.
 - **Paired Poisson Bootstrap (95% CIs):** Resamples *learners* (not rows, preserving within-learner correlation) 1,000 times to compute 95% confidence intervals on differences between models.
 
-### 8.3 Key Benchmark Results ([BENCHMARKS.md](file:///Users/ryadtaleb/Code/OpenEnglish/results/BENCHMARKS.md))
+### 8.3 Key Benchmark Results ([BENCHMARKS.md](../results/BENCHMARKS.md))
 
 #### Held-Out Test Ablation (Attempt Log-Loss / ROC-AUC)
 Comparing 4 models: **Global Only** (L1 prior + difficulty + forgetting, never personalizes), **Individual Only** (unpooled Beta(1,1) per learner-skill), **Hierarchical Independent** (personalizes, but diagonal $\boldsymbol{\Sigma}$ = zero cross-skill transfer), and **Hierarchical Correlated** (full model).
@@ -415,13 +415,13 @@ Comparing 4 models: **Global Only** (L1 prior + difficulty + forgetting, never p
   - 25 learners → AUC `0.525`, log-loss `0.3348`
   - 500 learners → AUC `0.565`, log-loss `0.3246`
   - 28,262 learners → AUC **`0.588`**, log-loss **`0.3219`** (vs. `0.6275` unpooled).
-- **Counterfactual policy simulation ([simulate.py](file:///Users/ryadtaleb/Code/OpenEnglish/backend/engine/simulate.py)):** Under default dynamics (ZPD-shaped learning gains, transfer `0.3`), **Thompson/ZPD** reaches 80% of skills mastered in **10.5 sessions** vs. **16.5** for random and **21.0** for weakest-skill (faster than random for **97%** of paired learners).
+- **Counterfactual policy simulation ([simulate.py](../backend/engine/simulate.py)):** Under default dynamics (ZPD-shaped learning gains, transfer `0.3`), **Thompson/ZPD** reaches 80% of skills mastered in **10.5 sessions** vs. **16.5** for random and **21.0** for weakest-skill (faster than random for **97%** of paired learners).
 - **Format bandit simulation:** Contextual Thompson sampling cuts cumulative regret from `435.6` (uniform random) and `174.9` (non-contextual) down to **`67.2`** (`0.0078` regret/round in the final 1,000 rounds).
 
 ### 8.4 Honest Empirical Caveats
 Being upfront about what the data *can* and *cannot* prove is core to this design:
 1. **Binary outcomes at ~90% accuracy carry weak per-click signal.** Over Duolingo's 12-day window, measured within-learner improvement is tiny ($\gamma \approx 0.016$) and between-session drift didn't help ($\kappa = 0$). That is *why* pooling across L1 cohorts, borrowing across correlated skills, modeling item difficulty, and capturing rich teacher observations matter so much.
-2. **Simulations rely on explicit learning-rate & format assumptions.** Offline observational logs do not reveal what would have happened under a different exercise selector or remediation format. All simulated learning dynamics (`gain_shape`, `transfer`, `learn_rate`, `engine_knows_learning`) are explicitly parameterized and stress-tested across sensitivity tables in [BENCHMARKS.md](file:///Users/ryadtaleb/Code/OpenEnglish/results/BENCHMARKS.md#L60-L89) (gains shrink when ZPD/transfer assumptions are removed, but stay positive).
+2. **Simulations rely on explicit learning-rate & format assumptions.** Offline observational logs do not reveal what would have happened under a different exercise selector or remediation format. All simulated learning dynamics (`gain_shape`, `transfer`, `learn_rate`, `engine_knows_learning`) are explicitly parameterized and stress-tested across sensitivity tables in [BENCHMARKS.md](../results/BENCHMARKS.md#L60-L89) (gains shrink when ZPD/transfer assumptions are removed, but stay positive).
 3. **Teacher evidence weight is a prior assumption.** Treating a teacher's 1-click observation as 3 tempered pseudo-attempts is a principled starting prior until real live-class teacher reliability data is collected and calibrated.
 
 ---
@@ -430,14 +430,14 @@ Being upfront about what the data *can* and *cannot* prove is core to this desig
 
 | Term | Plain-English Translation | Where It Lives |
 |---|---|---|
-| **Hierarchical Bayesian Model** | Two-level statistical model: learn the "group pattern" across all students, then customize a personal profile for each student that starts at the group pattern and adapts to their answers. | [model.py](file:///Users/ryadtaleb/Code/OpenEnglish/backend/engine/model.py) |
-| **Empirical Bayes / Shrinkage** | Let the data decide how strongly to pull noisy estimates (like rare words or brand-new students) back toward the group average. | [fit.py](file:///Users/ryadtaleb/Code/OpenEnglish/backend/engine/fit.py) |
-| **Item Response Theory (IRT)** | Separates "hard question" ($\beta_i$) from "weak student" ($\theta_u$) using only pass/fail outcomes. | [fit.py](file:///Users/ryadtaleb/Code/OpenEnglish/backend/engine/fit.py#L113-L120) |
-| **Laplace Approximation / Laplace-EM** | Approximates a complicated probability curve with a clean bell curve (Gaussian) at its peak so updates stay fast and closed-form. | [fit.py](file:///Users/ryadtaleb/Code/OpenEnglish/backend/engine/fit.py), [learner.py](file:///Users/ryadtaleb/Code/OpenEnglish/backend/engine/learner.py) |
-| **Gauss–Hermite Quadrature** | Evaluates a curved function at 10 smart weighted points across a bell curve to get an accurate average probability without Monte Carlo noise. | [model.py](file:///Users/ryadtaleb/Code/OpenEnglish/backend/engine/model.py#L43-L57) |
-| **Session Overdispersion ($\tau^2$)** | Extra noise buffer acknowledging that a student's mistakes inside one session are clustered (e.g., distraction), preventing overreaction. | [learner.py](file:///Users/ryadtaleb/Code/OpenEnglish/backend/engine/learner.py#L46-L55) |
-| **Gaussian Conditioning (Cross-Skill Spillover)** | Standard bell-curve math that lets an answer on skill A gently update our belief about correlated skill B through matrix $\mathbf{P}$. | [learner.py](file:///Users/ryadtaleb/Code/OpenEnglish/backend/engine/learner.py#L58-L65) |
-| **Thompson Sampling + ZPD** | Draw a plausible skill profile from the student's uncertainty, then pick an exercise near the ~72.5% "sweet spot" of challenge that also teaches the model the most. | [selector.py](file:///Users/ryadtaleb/Code/OpenEnglish/backend/engine/selector.py#L71-L161) |
-| **Contextual Bandit** | Learns on the fly which exercise *format* prevents error recurrence best given the student's L1, skill family, and mastery. | [selector.py](file:///Users/ryadtaleb/Code/OpenEnglish/backend/engine/selector.py#L175-L211) |
-| **Prequential Evaluation** | Strict time-ordered testing: always predict first, record the score, and only then reveal the answer to update the model (zero lookahead). | [evaluate.py](file:///Users/ryadtaleb/Code/OpenEnglish/backend/engine/evaluate.py) |
-| **Teacher Brief & Guarded LLM** | Aggregates 2–8 students into a 30-second cheat sheet with 1-click closed-loop feedback and a strictly fact-checked local prose polisher. | [brief.py](file:///Users/ryadtaleb/Code/OpenEnglish/backend/api/brief.py), [llm.py](file:///Users/ryadtaleb/Code/OpenEnglish/backend/api/llm.py) |
+| **Hierarchical Bayesian Model** | Two-level statistical model: learn the "group pattern" across all students, then customize a personal profile for each student that starts at the group pattern and adapts to their answers. | [model.py](../backend/engine/model.py) |
+| **Empirical Bayes / Shrinkage** | Let the data decide how strongly to pull noisy estimates (like rare words or brand-new students) back toward the group average. | [fit.py](../backend/engine/fit.py) |
+| **Item Response Theory (IRT)** | Separates "hard question" ($\beta_i$) from "weak student" ($\theta_u$) using only pass/fail outcomes. | [fit.py](../backend/engine/fit.py#L113-L120) |
+| **Laplace Approximation / Laplace-EM** | Approximates a complicated probability curve with a clean bell curve (Gaussian) at its peak so updates stay fast and closed-form. | [fit.py](../backend/engine/fit.py), [learner.py](../backend/engine/learner.py) |
+| **Gauss–Hermite Quadrature** | Evaluates a curved function at 10 smart weighted points across a bell curve to get an accurate average probability without Monte Carlo noise. | [model.py](../backend/engine/model.py#L43-L57) |
+| **Session Overdispersion ($\tau^2$)** | Extra noise buffer acknowledging that a student's mistakes inside one session are clustered (e.g., distraction), preventing overreaction. | [learner.py](../backend/engine/learner.py#L46-L55) |
+| **Gaussian Conditioning (Cross-Skill Spillover)** | Standard bell-curve math that lets an answer on skill A gently update our belief about correlated skill B through matrix $\mathbf{P}$. | [learner.py](../backend/engine/learner.py#L58-L65) |
+| **Thompson Sampling + ZPD** | Draw a plausible skill profile from the student's uncertainty, then pick an exercise near the ~72.5% "sweet spot" of challenge that also teaches the model the most. | [selector.py](../backend/engine/selector.py#L71-L161) |
+| **Contextual Bandit** | Learns on the fly which exercise *format* prevents error recurrence best given the student's L1, skill family, and mastery. | [selector.py](../backend/engine/selector.py#L175-L211) |
+| **Prequential Evaluation** | Strict time-ordered testing: always predict first, record the score, and only then reveal the answer to update the model (zero lookahead). | [evaluate.py](../backend/engine/evaluate.py) |
+| **Teacher Brief & Guarded LLM** | Aggregates 2–8 students into a 30-second cheat sheet with 1-click closed-loop feedback and a strictly fact-checked local prose polisher. | [brief.py](../backend/api/brief.py), [llm.py](../backend/api/llm.py) |

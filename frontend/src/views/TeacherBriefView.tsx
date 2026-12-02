@@ -37,6 +37,13 @@ interface TeacherBriefViewProps {
 
 const INFERRED_SOURCES = new Set(['cohort prior only', 'borrowed from correlated skills']);
 
+// Default demo room: 3 ES + 2 PT held-out learners with short, medium and long histories. Picked
+// because its brief shows what the feature is for: a shared blind spot (subject pronouns, 3 of 5
+// at risk) concentrated in the Spanish speakers, a classic pro-drop transfer error. About 60% of
+// all possible 3 ES + 2 PT rooms have a shared blind spot; this one makes it easy to see.
+// If the demo learners are regenerated and these ids no longer exist, the heuristic below is used.
+const DEMO_ROOM_IDS = ['real-es-03', 'real-es-09', 'real-es-10', 'real-pt-05', 'real-pt-17'];
+
 export function TeacherBriefView({
   students,
   skills,
@@ -60,6 +67,7 @@ export function TeacherBriefView({
   >({});
 
   const buildMixedRoomIds = useCallback((pool: StudentSummary[]) => {
+    if (DEMO_ROOM_IDS.every((id) => pool.some((s) => s.id === id))) return [...DEMO_ROOM_IDS];
     const es = pool.filter((s) => s.l1 === 'es');
     const pt = pool.filter((s) => s.l1 === 'pt');
     const pick = (group: StudentSummary[], count: number) => {
@@ -92,7 +100,7 @@ export function TeacherBriefView({
     return chosen;
   }, []);
 
-  // Pre-select an illustrative mixed drop-in class of 5 students (3 ES + 2 PT mixing well-known & short/partially-known)
+  // Pre-select the illustrative mixed drop-in class of 5 students (DEMO_ROOM_IDS, else the heuristic)
   useEffect(() => {
     if (students.length === 0) return;
     setRoomIds((prev) => {

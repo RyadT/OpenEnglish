@@ -15,19 +15,19 @@ from dataclasses import dataclass, field
 
 import numpy as np
 import pandas as pd
-import pyarrow.parquet as pq
 from scipy.stats import norm
 
-from ..engine.data import ITEMS_PATH, PARQUET_PATH, USERS_PATH
 from ..engine.learner import LearnerState
 from ..engine.model import REF_RECALL_HOURS, GlobalModel, expected_sigmoid, forgetting_feature
 from ..engine.selector import FORMATS, ExerciseSelector, FormatBandit, format_context
 from ..engine.skills import L1_INDEX, L1S, SKILL_INDEX, SKILL_LABELS, SKILLS
 from .config import (
     DEFAULT_GAP_H,
+    DEMO_EVENTS_PATH,
     DEMO_LEARNERS_PATH,
     DEVELOPING_FLOOR,
     EXERCISE_CLOCK_STEP_H,
+    ITEMS_TABLE_PATH,
     MASTERY_TARGET,
     RECENT_EXERCISE_WINDOW,
     TEACHER_EVIDENCE_ATTEMPTS,
@@ -71,7 +71,7 @@ class Student:
 class LearnerService:
     def __init__(self, model: GlobalModel, seed: int = 0):
         self.model = model
-        self.items = pd.read_parquet(ITEMS_PATH)
+        self.items = pd.read_parquet(ITEMS_TABLE_PATH)
         self.exercises: list[Exercise] = link_bank(self.items, model.beta)
         self.ex_by_id = {e.id: e for e in self.exercises}
         self.selector = ExerciseSelector(model, mastery_threshold=MASTERY_TARGET)
@@ -102,23 +102,21 @@ class LearnerService:
         )
 
     def _load_real_learners(self) -> None:
-        if not DEMO_LEARNERS_PATH.exists():
+        if not (DEMO_LEARNERS_PATH.exists() and DEMO_EVENTS_PATH.exists()):
             return
         demo = json.loads(DEMO_LEARNERS_PATH.read_text())
-        users = pd.read_parquet(USERS_PATH)
-        uid_to_idx = dict(zip(users["user_id"], range(len(users))))
-        idxs = [uid_to_idx[d["user_id"]] for d in demo if d["user_id"] in uid_to_idx]
-        ev = pq.read_table(PARQUET_PATH, filters=[("user", "in", idxs)]).to_pandas()
+        ev = pd.read_parquet(DEMO_EVENTS_PATH)
+        by_user = {uid: g for uid, g in ev.groupby("user_id", sort=False)}
         counters = {"es": 0, "pt": 0}
         for d in demo:
-            u = uid_to_idx.get(d["user_id"])
-            if u is None:
+            rows = by_user.get(d["user_id"])
+            if rows is None:
                 continue
             l1 = d["l1"]
             counters[l1] += 1
             names = ES_NAMES if l1 == "es" else PT_NAMES
             sid = f"real-{l1}-{counters[l1]:02d}"
-            rows = ev[ev["user"] == u].sort_values("ts", kind="stable")
+            rows = rows.sort_values("ts", kind="stable")
             st = self._replay(sid, names[(counters[l1] - 1) % len(names)], l1, rows)
             st.history["history_tag"] = d.get("history_tag")
             self.students[sid] = st

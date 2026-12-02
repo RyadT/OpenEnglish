@@ -26,6 +26,7 @@ import time
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -235,6 +236,24 @@ def demo_learners(ds, te: Events, st: SessionStructure, per_cell: int = 6) -> li
     return out
 
 
+def export_demo_artifacts(ds, demo: list[dict]) -> None:
+    """Write the small files the API needs (item table + the demo learners' raw events) into
+    models/, so the app and API tests run from a fresh clone without the gitignored HLR data."""
+    ds.items.to_parquet(MODELS / "items.parquet", index=False)
+    uid_to_idx = dict(zip(ds.users["user_id"], range(len(ds.users))))
+    keep = np.zeros(ds.n_users, dtype=bool)
+    keep[[uid_to_idx[d["user_id"]] for d in demo]] = True
+    ev = ds.events.take(np.flatnonzero(keep[ds.events.user]))  # keeps (user, ts) order
+    pd.DataFrame({
+        "user_id": ds.users["user_id"].to_numpy()[ev.user],
+        "ts": ev.ts,
+        "item": ev.item,
+        "delta_s": np.rint(ev.delta_h * 3600.0).astype(np.int64),
+        "n": ev.n.astype(np.int16),
+        "c": (ev.n - ev.e).astype(np.int16),
+    }).to_parquet(MODELS / "demo_learner_events.parquet", index=False)
+
+
 def fmt(x: float, nd: int = 4) -> str:
     return f"{x:.{nd}f}"
 
@@ -345,9 +364,14 @@ def main() -> None:
     ap.add_argument("--quick", action="store_true", help="smaller grid, fewer flywheel seeds, smaller simulations")
     ap.add_argument("--skip-sims", action="store_true")
     ap.add_argument("--sims-only", action="store_true", help="re-run simulations with the saved model and rewrite the report")
+    ap.add_argument("--export-demo-only", action="store_true", help="rewrite the API's demo data in models/ from models/demo_learners.json")
     args = ap.parse_args()
     if args.sims_only:
         run_sims_only(args.quick)
+        return
+    if args.export_demo_only:
+        export_demo_artifacts(load_dataset(), json.loads((MODELS / "demo_learners.json").read_text()))
+        log("wrote models/items.parquet and models/demo_learner_events.parquet")
         return
     T0 = time.time()
     OUT.mkdir(parents=True, exist_ok=True)
@@ -433,7 +457,9 @@ def main() -> None:
     models["hierarchical_independent"].meta.update({"tuning": best["diagonal"], "role": "ablation: no cross-skill transfer"})
     models["hierarchical_independent"].save(MODELS / "global_model_independent")
     models["global_only"].save(MODELS / "global_model_prior_only")
-    (MODELS / "demo_learners.json").write_text(json.dumps(demo_learners(ds, te, st_te), indent=2))
+    demo = demo_learners(ds, te, st_te)
+    (MODELS / "demo_learners.json").write_text(json.dumps(demo, indent=2))
+    export_demo_artifacts(ds, demo)
 
     summary = {
         "data": {"events": int(len(ds.events)), "learners": int(ds.n_users), "items": int(ds.n_items), "skills": len(SKILLS)},

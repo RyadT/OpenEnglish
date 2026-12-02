@@ -348,7 +348,9 @@ export function PracticeView({
               {/* Prompt & Options */}
               <div className="p-5">
                 <p className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
-                  Exercise {ex.id.toUpperCase()} · Target “{ex.target}”
+                  Exercise {ex.id.toUpperCase()}
+                  {/* The target word gives the answer away, so reveal it only after answering */}
+                  {answerResult && <> · Target “{ex.target}”</>}
                 </p>
                 <h3 className="mt-1.5 text-lg font-semibold leading-snug text-slate-900">
                   {ex.prompt}

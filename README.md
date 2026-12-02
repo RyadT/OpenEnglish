@@ -37,6 +37,16 @@ to English learners whose UI language is Spanish or Portuguese (Open English's c
 That is 4.59M practice events from 40,371 learners over 2,980 lexemes, mapped to 18 grammar
 skills. On first load it is cached to typed Parquet (`backend/engine/data.py`).
 
+The data itself is not committed (about 380 MB raw, licensed CC BY-NC 4.0). The tests, the API and
+the UI run without it, from small files in `models/`: the fitted population model, the item table
+and the raw events of the 36 held-out demo learners. To rebuild everything from scratch:
+
+1. Download `settles.acl16.learning_traces.13m.csv.gz` from Harvard Dataverse
+   (<https://doi.org/10.7910/DVN/N8XJME>) into `data/raw/`.
+2. `uv run python scripts/build_hlr_slice.py` writes `data/processed/hlr_en_latam.csv.gz`.
+3. `uv run python scripts/run_benchmarks.py` runs the full suite and rewrites `models/` and
+   `results/`.
+
 ## Model (`backend/engine/`)
 
 For learner *u* practising item *i* of skill *k* after a recall gap of Δt hours, with *n*

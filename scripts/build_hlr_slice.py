@@ -13,8 +13,9 @@ from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 
-RAW_PATH = Path("/Users/ryadtaleb/Code/OpenEnglish/data/raw/settles.acl16.learning_traces.13m.csv.gz")
-OUT_DIR = Path("/Users/ryadtaleb/Code/OpenEnglish/data/processed")
+ROOT = Path(__file__).resolve().parents[1]
+RAW_PATH = ROOT / "data" / "raw" / "settles.acl16.learning_traces.13m.csv.gz"
+OUT_DIR = ROOT / "data" / "processed"
 SLICE_PATH = OUT_DIR / "hlr_en_latam.csv.gz"
 PROFILE_PATH = OUT_DIR / "dataset_profile.json"
 
