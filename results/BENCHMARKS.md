@@ -66,10 +66,12 @@ For scale: Settles & Meeder (2016, Table 2) report AUC 0.538 for HLR and 0.542 f
 | 25 (5 seeds) | 0.3369 | 0.3348 | **0.3348** ± 0.0039 | 0.5250 |
 | 100 (5 seeds) | 0.3296 | 0.3279 | **0.3282** ± 0.0015 | 0.5421 |
 | 500 (3 seeds) | 0.3260 | 0.3248 | **0.3246** ± 0.0004 | 0.5653 |
-| 2,000 (2 seeds) | 0.3256 | 0.3234 | **0.3232** ± 0.0000 | 0.5762 |
-| 10,000 (1 seeds) | 0.3230 | 0.3224 | **0.3222** ± 0.0000 | 0.5852 |
-| 28,262 (1 seeds) | 0.3226 | 0.3221 | **0.3219** ± 0.0000 | 0.5877 |
+| 2,000 (2 seeds) | 0.3256 | 0.3234 | **0.3232** ± <0.0001 | 0.5762 |
+| 10,000 (1 seed) | 0.3230 | 0.3224 | **0.3222** | 0.5852 |
+| 28,262 (1 seed) | 0.3226 | 0.3221 | **0.3219** | 0.5877 |
 | (individual_only, no pooling) | 0.6275 | | | |
+
+± is the standard deviation across seeds (random draws of the training pool); single-seed rows have none.
 
 ## 4. Counterfactual policy simulation (real-data-calibrated)
 

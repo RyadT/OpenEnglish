@@ -113,7 +113,7 @@ e ~ Binomial(n, P(error))
 
 ```bash
 uv sync
-uv run pytest                                   # 40 tests: engine, leakage, baseline, fit recovery, API (~7 s)
+uv run pytest                                   # 40 tests: engine, leakage, baseline, fit recovery, API (~9 s)
 uv run python scripts/run_benchmarks.py         # full suite (~8 min); --quick for a 2-min smoke run
 ```
 
@@ -218,6 +218,9 @@ Teacher Brief):
 # Terminal 3 (optional) — local LFM2.5-230M prose adapter
 mlx_lm.server --model ./LFM2.5-230M-mlx-8bit --port 8092
 ```
+
+The model weights are not in the repo: point `--model` at your own MLX conversion of LFM2.5-230M.
+Without it the app serves the deterministic templates, and nothing else depends on it.
 
 To create a production build of the frontend:
 

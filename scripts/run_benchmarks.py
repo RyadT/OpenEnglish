@@ -355,10 +355,13 @@ def write_markdown(summary: dict, ablation: dict, temporal: dict, fly: dict, sim
     L += ["", "## 3. Platform flywheel: cold-start (n <= 10) on a fixed test cohort as the training pool grows", "",
           "| training learners | global_only | hier. independent | **hier. correlated** | corr AUC |", "|---|---|---|---|---|"]
     for row in fly["summary"]:
-        L.append(f"| {row['n_learners']:,} ({row['n_seeds']} seeds) | {fmt(row['global_only']['cold_logloss'])} | {fmt(row['hierarchical_independent']['cold_logloss'])} | "
-                 f"**{fmt(row['hierarchical_correlated']['cold_logloss'])}** ± {fmt(row['hierarchical_correlated']['cold_logloss_sd'])} | {fmt(row['hierarchical_correlated']['cold_auc'], 4)} |")
+        hc, k = row["hierarchical_correlated"], row["n_seeds"]
+        sd = "" if k < 2 else " ± <0.0001" if hc["cold_logloss_sd"] < 5e-5 else f" ± {fmt(hc['cold_logloss_sd'])}"
+        L.append(f"| {row['n_learners']:,} ({k} seed{'s' if k > 1 else ''}) | {fmt(row['global_only']['cold_logloss'])} | {fmt(row['hierarchical_independent']['cold_logloss'])} | "
+                 f"**{fmt(hc['cold_logloss'])}**{sd} | {fmt(hc['cold_auc'], 4)} |")
     ind = fly["summary"][0]["individual_only"]["cold_logloss"]
-    L += [f"| (individual_only, no pooling) | {fmt(ind)} | | | |", ""]
+    L += [f"| (individual_only, no pooling) | {fmt(ind)} | | | |", "",
+          "± is the standard deviation across seeds (random draws of the training pool); single-seed rows have none.", ""]
     L += ["## 4. Counterfactual policy simulation (real-data-calibrated)", "",
           "Learners drawn from the fitted N(mu_L1, Sigma); real item difficulties, forgetting slopes and calibration. "
           "Learning dynamics are an explicit assumption (see backend/engine/simulate.py).", "",
