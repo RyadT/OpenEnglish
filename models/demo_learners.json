@@ -1,0 +1,254 @@
+[
+  {
+    "user_id": "u:d6l1",
+    "l1": "es",
+    "sessions": 4,
+    "events": 75,
+    "history_tag": "short"
+  },
+  {
+    "user_id": "u:ey5j",
+    "l1": "es",
+    "sessions": 4,
+    "events": 127,
+    "history_tag": "short"
+  },
+  {
+    "user_id": "u:fiiE",
+    "l1": "es",
+    "sessions": 4,
+    "events": 191,
+    "history_tag": "short"
+  },
+  {
+    "user_id": "u:iYFp",
+    "l1": "es",
+    "sessions": 3,
+    "events": 21,
+    "history_tag": "short"
+  },
+  {
+    "user_id": "u:evDB",
+    "l1": "es",
+    "sessions": 3,
+    "events": 56,
+    "history_tag": "short"
+  },
+  {
+    "user_id": "u:iXVt",
+    "l1": "es",
+    "sessions": 4,
+    "events": 35,
+    "history_tag": "short"
+  },
+  {
+    "user_id": "u:hNxP",
+    "l1": "es",
+    "sessions": 13,
+    "events": 333,
+    "history_tag": "medium"
+  },
+  {
+    "user_id": "u:g00l",
+    "l1": "es",
+    "sessions": 7,
+    "events": 194,
+    "history_tag": "medium"
+  },
+  {
+    "user_id": "u:i54_",
+    "l1": "es",
+    "sessions": 8,
+    "events": 47,
+    "history_tag": "medium"
+  },
+  {
+    "user_id": "u:iFgL",
+    "l1": "es",
+    "sessions": 7,
+    "events": 47,
+    "history_tag": "medium"
+  },
+  {
+    "user_id": "u:h9Wu",
+    "l1": "es",
+    "sessions": 15,
+    "events": 387,
+    "history_tag": "medium"
+  },
+  {
+    "user_id": "u:ejla",
+    "l1": "es",
+    "sessions": 10,
+    "events": 321,
+    "history_tag": "medium"
+  },
+  {
+    "user_id": "u:ijGD",
+    "l1": "es",
+    "sessions": 17,
+    "events": 281,
+    "history_tag": "long"
+  },
+  {
+    "user_id": "u:iHZG",
+    "l1": "es",
+    "sessions": 21,
+    "events": 139,
+    "history_tag": "long"
+  },
+  {
+    "user_id": "u:hnL9",
+    "l1": "es",
+    "sessions": 35,
+    "events": 518,
+    "history_tag": "long"
+  },
+  {
+    "user_id": "u:iO98",
+    "l1": "es",
+    "sessions": 20,
+    "events": 155,
+    "history_tag": "long"
+  },
+  {
+    "user_id": "u:hpbN",
+    "l1": "es",
+    "sessions": 18,
+    "events": 120,
+    "history_tag": "long"
+  },
+  {
+    "user_id": "u:iBS4",
+    "l1": "es",
+    "sessions": 33,
+    "events": 250,
+    "history_tag": "long"
+  },
+  {
+    "user_id": "u:i5Wu",
+    "l1": "pt",
+    "sessions": 3,
+    "events": 21,
+    "history_tag": "short"
+  },
+  {
+    "user_id": "u:i_2b",
+    "l1": "pt",
+    "sessions": 3,
+    "events": 27,
+    "history_tag": "short"
+  },
+  {
+    "user_id": "u:i5tJ",
+    "l1": "pt",
+    "sessions": 5,
+    "events": 36,
+    "history_tag": "short"
+  },
+  {
+    "user_id": "u:fbqC",
+    "l1": "pt",
+    "sessions": 5,
+    "events": 154,
+    "history_tag": "short"
+  },
+  {
+    "user_id": "u:iEVs",
+    "l1": "pt",
+    "sessions": 4,
+    "events": 36,
+    "history_tag": "short"
+  },
+  {
+    "user_id": "u:g319",
+    "l1": "pt",
+    "sessions": 5,
+    "events": 101,
+    "history_tag": "short"
+  },
+  {
+    "user_id": "u:dX3F",
+    "l1": "pt",
+    "sessions": 9,
+    "events": 87,
+    "history_tag": "medium"
+  },
+  {
+    "user_id": "u:iaTc",
+    "l1": "pt",
+    "sessions": 9,
+    "events": 47,
+    "history_tag": "medium"
+  },
+  {
+    "user_id": "u:gQyb",
+    "l1": "pt",
+    "sessions": 13,
+    "events": 156,
+    "history_tag": "medium"
+  },
+  {
+    "user_id": "u:ilgE",
+    "l1": "pt",
+    "sessions": 9,
+    "events": 162,
+    "history_tag": "medium"
+  },
+  {
+    "user_id": "u:efFl",
+    "l1": "pt",
+    "sessions": 10,
+    "events": 352,
+    "history_tag": "medium"
+  },
+  {
+    "user_id": "u:gW8c",
+    "l1": "pt",
+    "sessions": 8,
+    "events": 56,
+    "history_tag": "medium"
+  },
+  {
+    "user_id": "u:gfzw",
+    "l1": "pt",
+    "sessions": 23,
+    "events": 477,
+    "history_tag": "long"
+  },
+  {
+    "user_id": "u:i3N2",
+    "l1": "pt",
+    "sessions": 25,
+    "events": 245,
+    "history_tag": "long"
+  },
+  {
+    "user_id": "u:iPaD",
+    "l1": "pt",
+    "sessions": 17,
+    "events": 127,
+    "history_tag": "long"
+  },
+  {
+    "user_id": "u:iRX0",
+    "l1": "pt",
+    "sessions": 17,
+    "events": 125,
+    "history_tag": "long"
+  },
+  {
+    "user_id": "u:hcuw",
+    "l1": "pt",
+    "sessions": 26,
+    "events": 287,
+    "history_tag": "long"
+  },
+  {
+    "user_id": "u:cISQ",
+    "l1": "pt",
+    "sessions": 23,
+    "events": 364,
+    "history_tag": "long"
+  }
+]

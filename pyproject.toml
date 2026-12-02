@@ -1,0 +1,26 @@
+[project]
+name = "openenglish-learner-engine"
+version = "0.1.0"
+description = "Adaptive Learner Intelligence Engine: hierarchical correlated-skill online IRT + forgetting for drop-in live classes"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "numpy>=2.0",
+    "scipy>=1.13",
+    "scikit-learn>=1.5",
+    "pandas>=2.2",
+    "pyarrow>=16",
+    "fastapi>=0.115",
+    "uvicorn>=0.30",
+    "httpx>=0.27",
+    "pydantic>=2.7",
+]
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.uv]
+package = false

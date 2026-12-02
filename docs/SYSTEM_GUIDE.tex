@@ -1,0 +1,734 @@
+\documentclass[10pt,letterpaper]{article}
+
+% --- Page geometry & spacing ---
+\usepackage[top=0.85in,bottom=0.85in,left=0.8in,right=0.8in,headheight=20pt]{geometry}
+\emergencystretch=1.5em
+\usepackage{parskip}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\usepackage{setspace}
+\setstretch{1.15}
+
+% --- Math packages ---
+\usepackage{amsmath,amssymb,mathtools,bm}
+
+% --- Typography & layout ---
+\usepackage{fontspec}
+\usepackage{etoolbox}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{lastpage}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{colortbl}
+\usepackage{tcolorbox}
+\tcbuselibrary{skins,breakable}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric,arrows.meta,positioning,fit,backgrounds}
+\usepackage{hyperref}
+
+% --- Color palette ---
+\definecolor{navy}{HTML}{16324F}
+\definecolor{slate}{HTML}{2A628F}
+\definecolor{tealaccent}{HTML}{1E7F74}
+\definecolor{charcoal}{HTML}{222831}
+\definecolor{muted}{HTML}{5C6773}
+\definecolor{icebg}{HTML}{F0F6FB}
+\definecolor{iceborder}{HTML}{3B82B6}
+\definecolor{amberbg}{HTML}{FDF7EA}
+\definecolor{amberborder}{HTML}{C68218}
+\definecolor{mathbg}{HTML}{F7F8FA}
+\definecolor{mathborder}{HTML}{D0D7DE}
+\definecolor{rowtint}{HTML}{F7FAFC}
+\definecolor{rulegray}{HTML}{D8DEE4}
+
+% --- Base text color ---
+\color{charcoal}
+
+% --- Hyperref ---
+\hypersetup{
+    colorlinks=true,
+    linkcolor=slate,
+    urlcolor=slate,
+    pdftitle={Adaptive Learner Intelligence Engine — Top-to-Bottom Guide},
+    pdfauthor={Open English PoC}
+}
+
+% --- Section formatting ---
+\titleformat{\section}
+  {\Large\bfseries\sffamily\color{navy}}
+  {\thesection.}{0.5em}{}
+  [\vspace{2pt}{\color{rulegray}\titlerule[0.8pt]}]
+\titlespacing*{\section}{0pt}{18pt}{8pt}
+
+\titleformat{\subsection}
+  {\large\bfseries\sffamily\color{slate}}
+  {\thesubsection}{0.5em}{}
+\titlespacing*{\subsection}{0pt}{12pt}{4pt}
+
+\titleformat{\subsubsection}
+  {\normalsize\bfseries\sffamily\color{charcoal}}
+  {\thesubsubsection}{0.5em}{}
+\titlespacing*{\subsubsection}{0pt}{8pt}{2pt}
+
+% --- Header & Footer ---
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\sffamily\color{muted}Adaptive Learner Intelligence Engine — Top-to-Bottom Guide}
+\fancyhead[R]{\footnotesize\sffamily\color{muted}Open English PoC}
+\fancyfoot[C]{\footnotesize\sffamily\color{muted}Page \thepage\ of \pageref{LastPage}}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{rulegray}\leaders\hrule height \headrulewidth\hfill}}
+\renewcommand{\footrulewidth}{0pt}
+
+% --- Callout boxes ---
+\newtcolorbox{intuitionbox}[1][Plain-English Intuition]{
+  enhanced,
+  colback=icebg,
+  colframe=iceborder,
+  boxrule=0pt,
+  leftrule=3.5pt,
+  arc=3pt,
+  left=10pt, right=10pt, top=7pt, bottom=7pt,
+  before skip=8pt, after skip=8pt,
+  title={#1},
+  attach title to upper={\par\vspace{3pt}},
+  fonttitle=\sffamily\bfseries\small,
+  coltitle=navy,
+  fontupper=\small
+}
+
+\newtcolorbox{calloutbox}[1][Key Insight]{
+  enhanced,
+  colback=amberbg,
+  colframe=amberborder,
+  boxrule=0pt,
+  leftrule=3.5pt,
+  arc=3pt,
+  left=10pt, right=10pt, top=7pt, bottom=7pt,
+  before skip=8pt, after skip=8pt,
+  title={#1},
+  attach title to upper={\par\vspace{3pt}},
+  fonttitle=\sffamily\bfseries\small,
+  coltitle=amberborder,
+  fontupper=\small
+}
+
+\newtcolorbox{mathbox}[1][]{
+  enhanced,
+  colback=mathbg,
+  colframe=mathborder,
+  boxrule=0.6pt,
+  arc=3pt,
+  left=10pt, right=10pt, top=7pt, bottom=7pt,
+  before skip=6pt, after skip=8pt,
+  title={#1},
+  attach title to upper={\ifstrempty{#1}{}{\par\vspace{3pt}}},
+  fonttitle=\sffamily\bfseries\footnotesize,
+  coltitle=muted,
+  fontupper=\small
+}
+
+% --- Table column helpers ---
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{C}{>{\centering\arraybackslash}X}
+\renewcommand{\arraystretch}{1.25}
+
+% --- List spacing ---
+\setlist[itemize]{leftmargin=1.4em,itemsep=2pt,topsep=3pt}
+\setlist[enumerate]{leftmargin=1.6em,itemsep=3pt,topsep=3pt}
+
+% --- Inline code helper ---
+\newcommand{\code}[1]{\texttt{\small\color{navy}#1}}
+
+% --- Title banner ---
+\begin{document}
+\thispagestyle{empty}
+
+\begin{tcolorbox}[
+  enhanced,
+  colback=navy,
+  colframe=navy,
+  arc=5pt,
+  left=16pt, right=16pt, top=14pt, bottom=13pt,
+  before skip=0pt, after skip=8pt
+]
+  {\sffamily\footnotesize\color{iceborder}\textbf{OPEN ENGLISH PROOF OF CONCEPT · TECHNICAL \& INTUITION GUIDE}}\\[4pt]
+  {\sffamily\LARGE\bfseries\color{white}Adaptive Learner Intelligence Engine}\\[4pt]
+  {\sffamily\small\color{icebg}Top-to-Bottom Documentation: From Raw Language Traces to Real-Time Personalization, Adaptive Practice, and 30-Second Live Teacher Briefs}\\[8pt]
+  {\sffamily\footnotesize\color{icebg}
+    \textbf{4.59M} Practice Events \quad$\cdot$\quad
+    \textbf{40,371} ES/PT Learners \quad$\cdot$\quad
+    \textbf{18} ESL Grammar Skills \quad$\cdot$\quad
+    \textbf{50 $\mu$s} Online Updates
+  }
+\end{tcolorbox}
+
+\begin{intuitionbox}[How to Read This Guide]
+This document explains the entire engine from top to bottom so that \textbf{both non-technical and technical readers} can follow every piece. Each section starts with \textbf{plain-English intuition} (what problem it solves and why it works) and follows with the \textbf{exact mathematical formulas} and real numbers from our trained model.
+\end{intuitionbox}
+
+{\setstretch{0.96}\footnotesize\setlength{\parskip}{1.5pt}\tableofcontents}
+\clearpage
+
+% ============================================================================
+\section{The Big Picture}
+% ============================================================================
+
+\subsection{The Problem We Are Solving}
+On an ESL platform like \textbf{Open English}—which serves Spanish and Portuguese speakers across Latin America and offers 24/7 drop-in live group classes—two difficult problems arise immediately:
+
+\begin{enumerate}
+  \item \textbf{Cold Start:} When a brand-new student signs up—or drops into a live class with a teacher they have never met—we have zero or almost zero history on them. Treating them as a blank slate (``assume 50/50 on everything'') wastes practice questions and live class minutes.
+  \item \textbf{Noisy, Sparse Evidence:} Even active learners only practice a handful of grammar skills at a time, and they get roughly \textbf{90\% of exercises right}. A single right or wrong click carries very weak evidence on its own.
+\end{enumerate}
+
+\subsection{How the Two-Layer Engine Solves It}
+The engine splits intelligence into \textbf{two cooperating layers}:
+
+\begin{itemize}
+  \item \textbf{A Population Layer (learned offline across tens of thousands of learners):} Learns what typical Spanish vs.\ Portuguese speakers struggle with, how hard every individual English word/item is, how fast memories decay over time, and a map of which grammar skills tend to move together.
+  \item \textbf{An Individual Layer (updated live in real time for each student):} Initializes a brand-new student at their native language group's starting profile, then smoothly updates that profile after every exercise or teacher observation—and lets a single answer on one skill inform correlated skills we have not tested yet.
+\end{itemize}
+
+\begin{center}
+\vspace{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  node distance=0.55cm and 0.6cm,
+  widebox/.style={rectangle, rounded corners=4pt, draw=navy, fill=icebg, thick,
+                  text width=12.4cm, align=center, font=\sffamily\footnotesize, inner sep=6pt},
+  accentbox/.style={rectangle, rounded corners=4pt, draw=tealaccent, fill=white, thick,
+                    text width=5.7cm, align=center, font=\sffamily\footnotesize, inner sep=6pt},
+  amberbox/.style={rectangle, rounded corners=4pt, draw=amberborder, fill=amberbg, thick,
+                   text width=5.7cm, align=center, font=\sffamily\footnotesize, inner sep=6pt},
+  arrow/.style={-{Stealth[length=2.4mm]}, thick, color=navy}
+]
+
+% Offline row
+\node[widebox] (data) {\textbf{1. Offline Population Layer} (\code{fit.py} — Laplace-EM on 28,262 train learners / 4.59M Duolingo HLR events)\\
+Learns L1 Cohort Priors ($\bm{\mu}_{\text{es}}, \bm{\mu}_{\text{pt}}$), Skill Covariance Map ($\bm{\Sigma}$), Item Difficulties ($\beta_i$), Forgetting ($\lambda_k$), Practice ($\gamma_k$)};
+
+% Student state
+\node[widebox, below=0.55cm of data, fill=white, draw=slate] (state) {\textbf{2. Live Per-Student Posterior State:} $\mathcal{N}(\mathbf{m}, \mathbf{P})$ (\code{learner.py})\\
+New student starts at $\mathbf{m} = \bm{\mu}_{\text{L1}}, \mathbf{P} = \bm{\Sigma}$ (Cold Start)\\
+Updated online in \textbf{$\sim$50 $\mu$s} via Rank-1 Laplace + Cross-Skill Spillover};
+
+% Left branch: Practice
+\node[accentbox, below left=0.65cm and -5.7cm of state] (sel) {\textbf{3A. Adaptive Practice Loop} (\code{selector.py})\\
+Thompson Sampling + 72.5\% ZPD Target\\+ Cross-Skill Info Gain\\
+$\downarrow$\\
+Contextual Format Bandit\\(\code{error\_spot} / \code{fill\_blank} / \code{mini\_dialogue})\\
+$\downarrow$\\
+Student answers 1 of 54 curated exercises\\(with HLR-linked difficulty $\beta_i$)};
+
+% Right branch: Teacher Brief
+\node[amberbox, below right=0.65cm and -5.7cm of state] (brief) {\textbf{3B. 30-Second Drop-In Teacher Brief} (\code{brief.py})\\
+Aggregates 2--8 ES/PT drop-in students' posteriors\\
+Ranks Shared Blind Spots (excess error)\\\& At-Risk Flags\\
+$\downarrow$\\
+Optional Guarded Local LLM\\(\code{LFM2.5-230M}) Prose Polisher\\
+$\downarrow$\\
+1-Click Teacher Feedback:\\\textit{Struggled} / \textit{Mastered in Speech}};
+
+% Arrows
+\draw[arrow] (data) -- node[right, font=\sffamily\scriptsize\color{muted}] {initializes cold start \& provides $\beta_i, \lambda_k, \gamma_k$} (state);
+\draw[arrow] ([xshift=-2.85cm]state.south) -- (sel.north);
+\draw[arrow] ([xshift=2.85cm]state.south) -- (brief.north);
+
+% Feedback loops back to state
+\draw[arrow, color=tealaccent, dashed] (sel.west) -- ++(-0.4,0) |- node[pos=0.25, left, font=\sffamily\scriptsize\color{tealaccent}, align=right] {Answer +\\Format Reward} (state.west);
+\draw[arrow, color=amberborder, dashed] (brief.east) -- ++(0.4,0) |- node[pos=0.25, right, font=\sffamily\scriptsize\color{amberborder}, align=left] {Tempered\\Evidence (3 obs)} (state.east);
+
+\end{tikzpicture}%
+}\\[4pt]
+{\footnotesize\sffamily\color{muted}\textbf{Figure 1:} End-to-end architecture connecting offline population fitting, real-time student inference, adaptive practice, and live drop-in classrooms.}
+\vspace{4pt}
+\end{center}
+
+\clearpage
+% ============================================================================
+\section{The Data}
+% ============================================================================
+
+\subsection{Training Dataset: Real Duolingo Learning Traces}
+We train and benchmark the engine on longitudinal data from the \textbf{Duolingo Half-Life Regression (HLR)} dataset (Settles \& Meeder, ACL 2016), filtered in \code{scripts/build\_hlr\_slice.py} and cached to Parquet by \code{backend/engine/data.py}. From 12.85M raw rows spanning 11.91 days, we extract the exact cohort matching Open English's core LATAM markets: \textbf{Spanish and Portuguese native speakers learning English}.
+
+\begin{center}\small
+\begin{tabularx}{\textwidth}{>{\bfseries}l L}
+\toprule
+\rowcolor{rowtint} Property & Value in Filtered Open English Slice \\
+\midrule
+Cohort filter & \code{learning\_language == 'en'} AND \code{ui\_language in ('es', 'pt')} \\
+Observation window & 11.91 days (\code{2013-02-28} to \code{2013-03-12}, UTC) \\
+Total practice events & \textbf{4,590,639} rows (35.71\% of the 12.85M raw dataset) \\
+Unique learners & \textbf{40,371} total: 31,734 Spanish L1 (78.6\%) and 8,637 Portuguese L1 (21.4\%) \\
+Unique items (lexemes) & \textbf{2,980} English word/morphological forms (e.g., \code{went/go<vblex><past>}) \\
+Overall attempt error rate & \textbf{9.61\%} (Spanish L1) and \textbf{9.27\%} (Portuguese L1) --- roughly 90.5\% average accuracy \\
+Learner activity distribution & Median learner: 3 sessions, 35 event rows, 7 distinct skills (28,448 learners have 2+ sessions) \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Each row logs a learner practicing one specific English lexeme during a single session:
+\begin{itemize}
+  \item \code{user\_id} and \code{l1}: Who the learner is and their native language (\code{es} or \code{pt}).
+  \item \code{timestamp}: Exact time of the session (all rows sharing \code{(user\_id, timestamp)} occurred simultaneously in the same session).
+  \item \code{lexeme\_id} and \code{lexeme\_string}: The English surface word, lemma, and Apertium grammar tags.
+  \item \code{delta}: Seconds since this learner last saw this lexeme (converted to hours $\Delta t$).
+  \item \code{session\_seen} ($n$) and \code{session\_correct} ($c$): Attempts in that session and how many were right. Errors are $e = n - c$.
+\end{itemize}
+
+\begin{calloutbox}[Two Crucial Data Facts (Often Asked in Reviews)]
+\begin{enumerate}
+  \item \textbf{Question difficulty is NOT in the dataset.} Duolingo provides only pass/fail behavior—no human difficulty scores. Our statistical model learns every item's difficulty $\beta_i$ automatically from student outcomes.
+  \item \textbf{We deliberately throw away \code{history\_seen} and \code{history\_correct}.} Those columns summarize activity from \textit{before} the 12-day window. Including them would leak warm history into what we claim is cold-start evaluation.
+\end{enumerate}
+\end{calloutbox}
+
+\subsection{Mapping 2,980 Words into 18 ESL Grammar Skills}
+Every Duolingo lexeme comes with an Apertium morphological tag (such as \code{<pr>} for preposition or \code{<vblex><past>} for past-tense verb). \code{scripts/build\_hlr\_slice.py} maps all 2,980 lexemes deterministically into \textbf{$K = 18$ ESL grammar skills} (\code{backend/engine/skills.py}), which also group into 4 broader families for the remediation format bandit:
+
+\begin{center}\small
+\begin{tabularx}{\textwidth}{>{\bfseries}l L}
+\toprule
+\rowcolor{rowtint} Skill Family & Included ESL Grammar Skills ($K = 18$ total) \\
+\midrule
+Function words & \code{articles}, \code{conjunctions}, \code{prepositions}, \code{determiners\_quantifiers} \\
+Pronouns \& determiners & \code{subject\_pronouns}, \code{object\_pronouns}, \code{possessive\_determiners}, \code{question\_relative\_words} \\
+Verbs & \code{be\_verb}, \code{auxiliaries\_modals}, \code{present\_verbs}, \code{third\_person\_verbs}, \code{past\_tense\_verbs}, \code{verb\_infinitives\_gerunds} \\
+Vocabulary \& nouns & \code{core\_nouns}, \code{plural\_nouns}, \code{modifiers\_adj\_adv}, \code{other\_vocab} \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{The 54-Exercise Live Practice Bank}
+For the interactive student UI, \code{backend/api/exercise\_bank.py} defines \textbf{54 curated Open English exercises} (18 skills $\times$ 3 formats: \code{error\_spot}, \code{fill\_blank}, and \code{mini\_dialogue}) targeting classic Spanish/Portuguese transfer errors—such as \textit{``I have 25 years''} (\code{be\_verb}) or \textit{``It depends of the weather''} (\code{prepositions}). Each exercise names its target word (e.g., \code{am}, \code{on}, \code{went}) and is linked at startup to matching HLR lexemes of the same skill so it inherits a \textbf{data-estimated difficulty $\beta_i$} (falling back to $\beta = 0$, the skill average, if not in the HLR vocabulary).
+
+% ============================================================================
+\section{The Core Statistical Model}
+% ============================================================================
+
+\begin{intuitionbox}[Plain-English Intuition: How We Predict Whether a Student Misses a Question]
+Think about what decides whether a student makes a mistake on an English question right now. Five forces push the chance of an error up or down:
+\begin{enumerate}
+  \item \textbf{The student's own ability} on that grammar skill (stronger ability pushes error risk \emph{down}).
+  \item \textbf{The question's intrinsic difficulty} (tricky idioms push risk \emph{up}; easy Spanish/Portuguese cognates like \textit{international} or \textit{vehicle} push risk \emph{down}).
+  \item \textbf{Forgetting over time} (the longer since they last practiced it, the rustier they are, pushing risk \emph{up}).
+  \item \textbf{Prior practice} (having already practiced this skill many times gently pushes risk \emph{down}).
+  \item \textbf{Overall calibration} (a small global shift keeping average predictions honest).
+\end{enumerate}
+We add these five forces together on an unbounded number line called \textbf{log-odds (logits)}, then pass the total through the smooth S-shaped \textbf{sigmoid} function $\sigma(x) = \frac{1}{1+e^{-x}}$ to turn it into a probability between 0\% and 100\%. Negative totals give low error risk (e.g., $\sigma(-3) \approx 4.7\%$); $0$ gives 50\%; positive totals give high error risk (e.g., $\sigma(+2) \approx 88\%$).
+\end{intuitionbox}
+
+\clearpage
+\subsection{The Two-Layer Hierarchical Generative Model}
+Implemented in \code{backend/engine/model.py}.
+
+\begin{mathbox}[Generative Model Equations]
+\textbf{Layer 1 — Population prior over learner $u$'s 18 latent skills:}
+\begin{equation}
+  \bm{\theta}_u \sim \mathcal{N}\!\left(\bm{\mu}_{\text{L1}(u)},\, \bm{\Sigma}\right), \qquad \bm{\theta}_u \in \mathbb{R}^{18}
+\end{equation}
+
+\textbf{Layer 2 — Outcome likelihood for learner $u$ practicing item $i$ (skill $k = \text{skill}(i)$) after gap $\Delta t$ hours, having made $N_{uk}$ prior attempts on skill $k$, with $n$ attempts and $e$ errors:}
+\begin{equation}
+  \eta_{u,i} = \underbrace{c}_{\text{calibration}}
+             + \underbrace{\beta_i}_{\text{item difficulty}}
+             + \underbrace{\lambda_k \log(1 + \Delta t)}_{\text{forgetting}}
+             - \underbrace{\gamma_k \log(1 + N_{uk})}_{\text{practice gain}}
+             - \underbrace{\theta_{u,k}}_{\text{learner ability}}
+\end{equation}
+\begin{equation}
+  p_{u,i} = P(\text{error}) = \sigma(\eta_{u,i}) = \frac{1}{1 + e^{-\eta_{u,i}}}, \qquad e \sim \text{Binomial}(n, p_{u,i})
+\end{equation}
+\end{mathbox}
+
+For brevity, we bundle all known item, time, and practice terms into one scalar \textbf{offset} $a_{u,i}$:
+\[
+  a_{u,i} = c + \beta_i + \lambda_k \log(1 + \Delta t) - \gamma_k \log(1 + N_{uk}), \qquad \eta_{u,i} = a_{u,i} - \theta_{u,k}.
+\]
+
+\subsection{Parameter Dictionary \& Real Fitted Findings}
+\begin{center}\footnotesize
+\begin{tabularx}{\textwidth}{>{\bfseries}l l L L}
+\toprule
+\rowcolor{rowtint} Symbol & Name & Plain-English Role & Fitted Value / Finding \\
+\midrule
+$\theta_{u,k}$ & Learner ability & Student $u$'s hidden skill level on skill $k$ (higher = better). & Personal to each learner; starts at $\bm{\mu}_{\text{L1}}$ and updates live. \\
+$\bm{\mu}_{\text{es}}, \bm{\mu}_{\text{pt}}$ & L1 cohort priors & Average starting skill profile for Spanish vs.\ Portuguese speakers. & ES starts \textbf{5.4 pp lower} on \code{auxiliaries\_modals} (75.7\% vs.\ 81.1\%); PT starts 1.9 pp lower on possessives. \\
+$\bm{\Sigma}$ & Skill covariance ($18{\times}18$) & How skills vary and move together across learners. & \code{be\_verb} $\leftrightarrow$ \code{subject\_pronouns} ($r = 0.63$), \code{articles} $\leftrightarrow$ \code{core\_nouns} ($r = 0.63$) vs.\ \code{past\_tense} $\leftrightarrow$ \code{determiners} ($r = 0.13$). \\
+$\beta_i$ & Item difficulty (IRT) & Intrinsic difficulty of word $i$ relative to its skill mean. & Hardest: \code{down} (prep., $+1.09$), \code{themselves} ($+0.87$). Easiest cognates: \code{vehicle} ($-2.18$), \code{international} ($-2.13$). \\
+$\lambda_k$ & Forgetting slope & Rate at which recall decays with $\log(1+\Delta t)$. & Mean $\bar{\lambda} \approx 0.042$ logit per log-hour. \\
+$\gamma_k$ & Practice gain & Within-learner skill gain per $\log(1+N_{uk})$, constrained $\ge 0$. & Mean $\bar{\gamma} \approx 0.018$ (very small gain over 12 days). \\
+$c$ & Calibration intercept & Global logit shift aligning mean predicted errors with data. & $c = -0.1136$ (fitted on training pool only). \\
+$\tau^2$ & Session overdispersion & Dampens noisy bursts of errors within a single session. & Tuned on validation: $\tau^2 = 4.0$. \\
+$\kappa$ & Between-session drift & Re-inflates uncertainty $\mathbf{P}$ across long gaps away. & Tuned on validation: $\kappa = 0.0$ on this 12-day window. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Translating \texorpdfstring{$\theta$}{theta} into ``Mastery'' via Gauss--Hermite Quadrature}
+
+\begin{intuitionbox}[Plain-English Intuition: Why We Average Over Uncertainty]
+Saying ``Mateo's $\theta$ is 1.4'' means nothing to a teacher. So we convert $\theta$ into a \textbf{Mastery percentage (0--100\%)}: \textit{``What is the chance this student answers an average question ($\beta = 0$) correctly one full day ($\Delta t = 24$ h) after practicing?''}
+
+There is one subtle catch: we don't know Mateo's \textit{exact} $\theta$—we have a bell curve of plausible values $\mathcal{N}(m_k, P_{kk})$. Because the sigmoid S-curve is bent (curved upward in the low-error 5--10\% region), plugging in just the center $m_k$ slightly under-estimates error risk. Averaging the sigmoid across the whole bell curve gives honest, well-calibrated probabilities.
+\end{intuitionbox}
+
+Let a student's effective ability (including accumulated practice) be $m^{\text{eff}}_{u,k} = m_{u,k} + \gamma_k \log(1 + N_{uk})$, and let $\bar{\eta} = c + \lambda_k \log(1 + 24) - m^{\text{eff}}_{u,k}$ with variance $v = P_{kk}$. In \code{backend/engine/model.py}, we compute the expected error probability using \textbf{10-node Gauss--Hermite quadrature} (10 deterministic weighted points $(x_q, w_q)$ across the standard normal curve):
+
+\begin{mathbox}[Posterior-Predictive Probability \& Mastery]
+\begin{equation}
+  \mathbb{E}_{\eta \sim \mathcal{N}(\bar{\eta}, v)}\!\left[\sigma(\eta)\right] \approx \sum_{q=1}^{10} w_q \, \sigma\!\left(\bar{\eta} + \sqrt{v}\, x_q\right), \qquad \text{Mastery}_{u,k} = 1 - \mathbb{E}\!\left[\sigma(\eta)\right]
+\end{equation}
+\end{mathbox}
+
+Why 10-node quadrature instead of the popular MacKay probit shortcut? In the 5--10\% error tail where this dataset lives, the probit approximation over-predicts error rates by 2--5\%, visibly hurting calibration. Ten weighted sigmoid evaluations take microseconds and yield near-perfect calibration ($\text{ECE} = 0.0030$).
+
+% ============================================================================
+\section{Offline Training: Learning from 28,000+ Students (Laplace-EM)}
+% ============================================================================
+
+\begin{intuitionbox}[Plain-English Intuition: Solving the Chicken-and-Egg Problem]
+Neither student abilities nor question difficulties are given to us. If Sofia misses the word \textit{``down''}, is Sofia weak at prepositions, or is \textit{``down''} just hard for everyone?
+
+\textbf{Expectation--Maximization (Laplace-EM)} solves this by alternating two steps across all 28,262 training learners (up to 25 rounds) until both settle:
+\begin{enumerate}
+  \item \textbf{Hold student abilities fixed $\rightarrow$ judge the questions and slopes (M-step):} If \emph{even strong students} keep missing a word, push its difficulty $\beta_i$ \textbf{up}. If even beginners nail it, push $\beta_i$ \textbf{down}. Similarly update forgetting ($\lambda_k$) and practice ($\gamma_k$).
+  \item \textbf{Hold question difficulties fixed $\rightarrow$ re-estimate every student's 18-skill bell curve (E-step):} Now we know which errors came from brutal words vs.\ easy ones.
+  \item \textbf{Update the group priors ($\bm{\mu}_{\text{es}}, \bm{\mu}_{\text{pt}}$) and the $18\times 18$ skill correlation map ($\bm{\Sigma}$):} Average the students by native language and measure how deviations across skills move together.
+\end{enumerate}
+\end{intuitionbox}
+
+\subsection{E-Step: Per-Learner Laplace Posterior \texorpdfstring{$\mathcal{N}(\mathbf{m}_u, \mathbf{V}_u)$}{N(m\_u, V\_u)}}
+Implemented in \code{backend/engine/fit.py}. Holding population parameters fixed, each training learner $u$ is conditionally independent. We find the mode $\mathbf{m}_u$ of learner $u$'s log-posterior:
+\[
+  \mathcal{L}_u(\bm{\theta}_u) = \sum_{r \in \mathcal{R}_u} \Big[e_r \log \sigma(a_r - \theta_{u,k_r}) + (n_r - e_r)\log(1 - \sigma(a_r - \theta_{u,k_r}))\Big] - \frac{1}{2}(\bm{\theta}_u - \bm{\mu}_{\text{L1}(u)})^T \bm{\Sigma}^{-1} (\bm{\theta}_u - \bm{\mu}_{\text{L1}(u)}).
+\]
+Because each row touches only one skill $k$, the likelihood Hessian is strictly diagonal across skills. With $p_r = \sigma(a_r - \theta_{u,k_r})$, we sum gradient and curvature per learner-skill and solve batched $(U, 18, 18)$ Newton steps across all learners at once:
+
+\begin{mathbox}[Batched E-Step Newton Update]
+\begin{equation}
+  G_{u,k} = \sum_{r \in \mathcal{R}_{u,k}} (n_r p_r - e_r), \qquad H_{u,k} = \sum_{r \in \mathcal{R}_{u,k}} n_r p_r (1 - p_r)
+\end{equation}
+\begin{equation}
+  \mathbf{A}_u = \bm{\Sigma}^{-1} + \operatorname{diag}(\mathbf{H}_u), \qquad
+  \bm{\theta}_u \leftarrow \bm{\theta}_u + \operatorname{clip}\!\left(\mathbf{A}_u^{-1}\!\big(\mathbf{G}_u - \bm{\Sigma}^{-1}(\bm{\theta}_u - \bm{\mu}_{\text{L1}(u)})\big),\, [-2, 2]\right)
+\end{equation}
+At the mode $\mathbf{m}_u = \bm{\theta}_u$, the local Gaussian covariance approximation is $\mathbf{V}_u = \mathbf{A}_u^{-1}$.
+\end{mathbox}
+
+\subsection{M-Step: Cohort Means, Covariance \texorpdfstring{$\bm{\Sigma}$}{Sigma}, and Item/Slope Parameters}
+
+\paragraph{1. L1 Cohort Means $\bm{\mu}_\ell$ (shrunk toward pooled mean $\bar{\bm{\theta}} = \frac{1}{U}\sum_u \mathbf{m}_u$, $n_0 = 20$ pseudo-learners):}
+\begin{equation}
+  \bm{\mu}_\ell = \frac{\sum_{u:\,\text{L1}(u)=\ell} \mathbf{m}_u + n_0 \bar{\bm{\theta}}}{U_\ell + n_0}
+\end{equation}
+
+\paragraph{2. Between-Learner Skill Covariance $\bm{\Sigma}$ (missing-skill aware + Inverse-Wishart hyperprior $\nu_0 = K + 2 = 20$, $s_0 = 0.5$):}
+\begin{equation}
+  \mathbf{S} = \sum_{u=1}^{U} \Big[(\mathbf{m}_u - \bm{\mu}_{\text{L1}(u)})(\mathbf{m}_u - \bm{\mu}_{\text{L1}(u)})^T + \mathbf{V}_u\Big], \qquad
+  \bm{\Sigma} = \frac{\mathbf{S} + \nu_0 s_0 \mathbf{I}}{U + \nu_0}
+\end{equation}
+
+\begin{intuitionbox}[Why the $+\mathbf{V}_u$ Term and Hyperprior Matter]
+Most students never practice all 18 skills. For a skill a student never touched, their estimate $\mathbf{m}_{u,k}$ sits at the group mean $\mu_k$—making $(\mathbf{m}_u - \bm{\mu})$ look artificially zero—while their uncertainty $\mathbf{V}_{u,kk}$ stays large. Adding $\mathbf{V}_u$ applies the exact identity $\mathbb{E}[(\bm{\theta}-\bm{\mu})(\bm{\theta}-\bm{\mu})^T] = (\mathbf{m}-\bm{\mu})(\mathbf{m}-\bm{\mu})^T + \mathbf{V}$ so missing skills do not crush or warp $\bm{\Sigma}$. Meanwhile, the Inverse-Wishart term $\nu_0 s_0 \mathbf{I}$ keeps $\bm{\Sigma}$ stable and invertible even when the platform only has 25 learners, and fades away automatically as the learner pool grows to 28,000+.
+\end{intuitionbox}
+
+\paragraph{3. Item Difficulties $\beta_i$ (Empirical Bayes penalized Newton):}
+Rather than plugging in point estimates $m_{u,k}$ (which fits difficulties to shrunk abilities and systematically over-predicts errors by $\sim$10\%), we ascend the exact \emph{expected} complete-data log-likelihood using posterior-predictive probabilities $\bar{p}_r = \mathbb{E}_{q_u}[\sigma(\eta_r)]$ computed via \code{expected\_sigmoid} with variance $V_{u,kk}$:
+\begin{equation}
+  g_i = \sum_{r:\,\text{item}(r)=i} (e_r - n_r \bar{p}_r) - \frac{\beta_i}{\sigma_\beta^2}, \qquad
+  h_i = \sum_{r:\,\text{item}(r)=i} n_r \bar{p}_r(1 - \bar{p}_r) + \frac{1}{\sigma_\beta^2}
+\end{equation}
+\begin{equation}
+  \beta_i \leftarrow \beta_i + \operatorname{clip}\!\left(\frac{g_i}{h_i},\, [-2, 2]\right), \qquad
+  \sigma_\beta^2 \leftarrow \operatorname{clip}\!\left(\frac{1}{I}\sum_{i=1}^{I}\left(\beta_i^2 + \frac{1}{h_i}\right),\, [0.05, 4.0]\right)
+\end{equation}
+Because of the prior $\beta_i \sim \mathcal{N}(0, \sigma_\beta^2)$ (fitted $\sigma_\beta \approx 0.97$), rare words with few observations shrink gently toward $0$ (the skill mean) instead of getting extreme noisy difficulty estimates.
+
+\paragraph{4. Forgetting Slopes $\lambda_k$ and Practice Slopes $\gamma_k$:}
+Both use penalized Newton steps with the same $\bar{p}_r$, shrunk toward their cross-skill means ($\bar{\lambda}$ with prior SD $0.15$; $\bar{\gamma}$ with prior SD $0.10$). Practice slopes use \textbf{projected Newton} ($\gamma_k \leftarrow \max(\gamma_k + \Delta_k,\, 0)$) so extra practice can never lower displayed mastery (a raw negative slope on skills like prepositions is a curriculum confound where harder items unlock as learners advance).
+
+\subsection{Post-EM Regularization \& Leak-Free Calibration}
+\begin{itemize}
+  \item \textbf{Correlation Shrinkage (\code{model.py}):} Convert $\bm{\Sigma}$ into standard deviations $d_k = \sqrt{\Sigma_{kk}}$ and correlation matrix $R_{jk} = \Sigma_{jk}/(d_j d_k)$, then pull off-diagonal correlations toward zero by $\alpha$ while keeping per-skill variances intact:
+  \begin{equation}
+    \mathbf{R}_{\text{shrunk}} = (1 - \alpha)\mathbf{R} + \alpha \mathbf{I}, \qquad
+    \bm{\Sigma}_{\text{shrunk}} = \operatorname{diag}(\mathbf{d})\, \mathbf{R}_{\text{shrunk}}\, \operatorname{diag}(\mathbf{d})
+  \end{equation}
+  Validation tuning selected \textbf{$\alpha = 0.3$}—keeping 70\% of the empirical correlation while guarding against overconfident cross-skill spillover.
+  \item \textbf{Calibration Intercept $c$ (\code{calibrate\_by\_replay} in \code{fit.py}):} Replay up to 6,000 \emph{training-pool} learners sequentially through the online filter to get prequential probabilities $p_r$, then solve a 1-D Newton shift $d$ so total expected errors equal actual errors: $\sum_r (e_r - n_r \sigma(\operatorname{logit}(p_r) + d)) = 0$, updating $c \leftarrow c + d$. Because only training learners are touched, this is completely leak-free.
+\end{itemize}
+
+% ============================================================================
+\section{Online Updates: Updating One Student in 50 Microseconds}
+% ============================================================================
+
+\begin{intuitionbox}[Plain-English Intuition: One Group Matrix, Plus One Personal Matrix Per Student]
+A very common question is: \textit{``Is there one skill-correlation matrix for the whole group, or one per student?''} The answer is \textbf{both}:
+\begin{itemize}
+  \item \textbf{$\bm{\Sigma}$ (one shared population matrix):} Captures how skills relate across tens of thousands of learners \emph{before} we know anything about a new student.
+  \item \textbf{$\mathbf{P}$ (one $18\times 18$ uncertainty matrix per student):} A brand-new student starts with $\mathbf{m} = \bm{\mu}_{\text{L1}}$ and $\mathbf{P} = \bm{\Sigma}$. Every time \emph{that student} answers a question, their own $\mathbf{P}$ shrinks—so our model becomes more confident on skills they have practiced and relies less and less on borrowing from other skills.
+\end{itemize}
+\end{intuitionbox}
+
+Implemented in \code{backend/engine/learner.py}. When a student completes a session touching skill $k$ (with offsets $a_r$, attempts $n_r$, and errors $e_r$), the evidence depends on $\bm{\theta}$ \emph{only through the single coordinate $\theta_k$} (rank-1 evidence). That lets us update all 18 skills in closed form without ever inverting an $18\times 18$ matrix!
+
+\subsection{Step 0: Optional Uncertainty Drift Between Sessions}
+If $\Delta t_{\text{gap}}$ hours have elapsed since the previous session and $\kappa > 0$, we re-inflate uncertainty before making predictions:
+\[
+  \mathbf{P} \leftarrow \mathbf{P} + \kappa \log(1 + \Delta t_{\text{gap}}) \bm{\Sigma}.
+\]
+\textit{(On our 12-day dataset, validation selected $\kappa = 0.0$ for the full model because short-term decay was already captured by $\lambda_k \log(1+\Delta t)$.)}
+
+\subsection{Step 1: 1-D Laplace Update on Observed Skill \texorpdfstring{$k$}{k}}
+Using only the student's current marginal bell curve $\theta_k \sim \mathcal{N}(m_k, P_{kk})$, run 4 iterations of 1-D Newton's method (\code{laplace\_scalar}) to find the updated mode $\theta_k^*$ and variance $s^2$:
+
+\begin{mathbox}[1-D Laplace Step]
+\begin{equation}
+  g(t) = \sum_r \big(n_r \sigma(a_r - t) - e_r\big) - \frac{t - m_k}{P_{kk}}, \qquad
+  h(t) = \sum_r n_r \sigma(a_r - t)\big(1 - \sigma(a_r - t)\big) + \frac{1}{P_{kk}}
+\end{equation}
+\begin{equation}
+  t \leftarrow t + \operatorname{clip}\!\left(\frac{g(t)}{h(t)},\, [-3, 3]\right), \qquad \theta_k^* = t_{\text{final}}, \qquad s^2 = \frac{1}{h(\theta_k^*)}
+\end{equation}
+\end{mathbox}
+
+Notice how item difficulty $\beta_i$ (inside $a_r$) automatically makes updates fair: missing an \emph{easy} item ($\sigma(a_r - t)$ was tiny, $e_r = 1$) creates a big surprise that pulls $\theta_k$ down hard, whereas missing a \emph{brutally hard} item barely moves $\theta_k$.
+
+\subsection{Step 2: Session Overdispersion Tempering (\texorpdfstring{$\tau^2 = 4.0$}{tau2 = 4.0})}
+\begin{intuitionbox}[Plain-English Intuition: Don't Overreact to One Distracted Session]
+Students have noisy days—someone might be distracted on the bus and miss 4 questions in one minute. Treating those 4 misses as 4 independent measurements of permanent ability would wildly crash their score. \textbf{Tempering} adds a session-noise variance $\tau^2 = 4.0$ (tuned on validation) that caps how much any single session can dominate the posterior.
+\end{intuitionbox}
+
+The raw Laplace update above is equivalent to observing a Gaussian pseudo-measurement of $\theta_k$ with precision $w = \max\!\left(\frac{1}{s^2} - \frac{1}{P_{kk}},\, 0\right)$. Adding session variance $\tau^2$ reduces its effective precision by $\text{shrink} = \frac{1}{1 + w\tau^2}$:
+
+\begin{mathbox}[Session Tempering (\code{temper})]
+\begin{equation}
+  \text{shrink} = \frac{1}{1 + w\tau^2}, \qquad
+  s_{\text{new}}^2 = \frac{1}{\frac{1}{P_{kk}} + w \cdot \text{shrink}}, \qquad
+  \theta_{\text{new}}^* = s_{\text{new}}^2 \left[\frac{m_k}{P_{kk}} + \left(\frac{\theta_k^*}{s^2} - \frac{m_k}{P_{kk}}\right)\text{shrink}\right]
+\end{equation}
+\end{mathbox}
+
+\subsection{Step 3: Cross-Skill Spillover (Exact Gaussian Conditioning)}
+Finally, we propagate the update on skill $k$ across all 18 skills using exact multivariate Gaussian conditioning (\code{condition\_on\_skill}):
+
+\begin{mathbox}[Cross-Skill Gaussian Conditioning ($O(K^2) \approx 50\,\mu\text{s}$)]
+\begin{equation}
+  \mathbf{m}_{\text{new}} = \mathbf{m} + \frac{\mathbf{P}_{:,k}}{P_{kk}} \left(\theta_{\text{new}}^* - m_k\right), \qquad
+  \mathbf{P}_{\text{new}} = \mathbf{P} - \frac{\mathbf{P}_{:,k}\mathbf{P}_{k,:}}{P_{kk}^2} \left(P_{kk} - s_{\text{new}}^2\right)
+\end{equation}
+\end{mathbox}
+
+\begin{calloutbox}[Should Answering Skill A Really Count Toward Skill B?]
+\textbf{Yes—as a partial diagnostic belief update, NOT as fake practice.} We are not claiming that practicing \code{be\_verb} magically taught the student \code{subject\_pronouns}. Rather, because 28,000 learners show a $0.63$ correlation between the two, seeing strong \code{be\_verb} performance makes it moderately more likely they already know \code{subject\_pronouns}.
+\begin{itemize}
+  \item \textbf{Soft and damped:} The multiplier $P_{jk}/P_{kk}$ is the linear regression slope—already shrunk 30\% by $\alpha = 0.3$ and tempered by $\tau^2 = 4.0$—and only skill $k$ gets its practice count $N_k$ incremented.
+  \item \textbf{Exceptions self-correct:} If a student is unexpectedly great at A and terrible at B, B keeps wider uncertainty $P_{jj}$ than directly tested skills, gets probed by Thompson sampling, and direct evidence on B immediately overrides the borrowed estimate.
+  \item \textbf{Transparent in the UI:} \code{store.py} computes $\text{data\_weight}_k = \operatorname{clip}(1 - P_{kk}/\Sigma_{kk}, 0, 1)$ and labels untested skills explicitly as \textit{``borrowed from correlated skills''} (with wider 95\% confidence intervals) rather than \textit{``direct evidence.''}
+\end{itemize}
+\end{calloutbox}
+
+% ============================================================================
+\section{Adaptive Question \& Format Selection}
+% ============================================================================
+
+\subsection{Why We Do NOT Just Push the Lowest-Scoring Skill}
+\begin{intuitionbox}[Plain-English Intuition: Why ``Drill the Weakest Skill'' Backfires]
+Always serving the student's lowest-scoring skill sounds logical, but in our counterfactual simulation it actually performed \textbf{worse than picking questions at random} (21 sessions vs.\ 16.5 for random to master 80\% of skills!). Why?
+\begin{enumerate}
+  \item It hammers discouraging items where the student keeps failing (poor learning efficiency and high frustration).
+  \item It fixates on noisy early mistakes instead of exploring skills we haven't measured yet.
+  \item It ignores which items give the biggest diagnostic payoff across correlated skills.
+\end{enumerate}
+Instead, we aim for the \textbf{Zone of Proximal Development (ZPD)}—items where the student has roughly a \textbf{72.5\% chance of success}. That sweet spot is both pedagogically engaging (challenging yet winnable) and statistically informative (binary pass/fail information $p(1-p)$ is tiny at 98\% accuracy, but strong near 72\%).
+\end{intuitionbox}
+
+\subsection{Step 1: Choosing the Skill \& Item (Thompson Sampling + ZPD + Info Gain)}
+Implemented in \code{ExerciseSelector} (\code{backend/engine/selector.py}). On every decision:
+
+{\tcbset{breakable}
+\begin{mathbox}[Adaptive Item Selection Pipeline]
+\begin{enumerate}
+  \item \textbf{Thompson Sampling Draw} (via Cholesky $\mathbf{P} = \mathbf{L}\mathbf{L}^T$):
+  \begin{equation}
+    \tilde{\bm{\theta}} = \mathbf{m} + \mathbf{L}\mathbf{z}, \qquad \mathbf{z} \sim \mathcal{N}(\mathbf{0}, \mathbf{I})
+  \end{equation}
+  \textit{Skills with wide uncertainty bounce around more across draws, creating natural exploration.}
+
+  \item \textbf{Sampled Success Probability} for each candidate item $i$ (skill $k$, offset $a_i$):
+  \begin{equation}
+    \tilde{p}_i = 1 - \sigma(a_i - \tilde{\theta}_k)
+  \end{equation}
+  \textit{Because $a_i$ includes item difficulty $\beta_i$ and recall gap $\Delta t$, 72.5\% automatically maps to easier items for beginners and harder or staler items for advanced learners.}
+
+  \item \textbf{ZPD Bell-Curve Score} centered at target success $0.725$ (width $w_{\text{zpd}} = 0.12$):
+  \begin{equation}
+    \text{zpd}(i) = \exp\!\left(-\frac{(\tilde{p}_i - 0.725)^2}{2 \times 0.12^2}\right)
+  \end{equation}
+
+  \item \textbf{Mastery Need Score} comparing sampled 24-hour mastery $\tilde{M}_k$ against mastery threshold $M^*$ ($0.90$ in the live API, $0.95$ in simulation; ramp span $0.10$):
+  \begin{equation}
+    \text{need}(k) = \begin{cases}
+      0.03 & \text{if } \tilde{M}_k \ge M^* \\[4pt]
+      0.05 + 0.95 \cdot \min\!\left(\dfrac{M^* - \tilde{M}_k}{0.10},\, 1\right) & \text{if } \tilde{M}_k < M^*
+    \end{cases}
+  \end{equation}
+
+  \item \textbf{Cross-Skill Information Gain} (expected total variance reduction across all 18 skills):
+  \begin{equation}
+    \text{info}(i) = \sum_{j=1}^{18} \Delta P_{jj} = \frac{w_i \, \|\mathbf{P}_{:,k}\|_2^2}{1 + w_i P_{kk}}, \qquad w_i = \tilde{p}_i(1 - \tilde{p}_i)
+  \end{equation}
+
+  \item \textbf{Combined Selection Score} (pick $\arg\max_i \text{score}(i)$):
+  \begin{equation}
+    \text{score}(i) = \text{zpd}(i) \cdot \text{need}(k) + 0.5 \cdot \frac{\text{info}(i)}{\operatorname{tr}(\bm{\Sigma})}
+  \end{equation}
+\end{enumerate}
+\end{mathbox}}
+
+\textit{Implementation note:} In the 2,980-item simulator (\code{simulate.py}), \code{ExerciseSelector} directly picks the exact difficulty-matched item across 12 candidates per skill. In the 54-exercise live prototype (\code{store.py}), it selects the target skill $k$ and then passes $k$ to the Format Bandit below to pick the best remediation format for that skill.
+
+\subsection{Step 2: Choosing the Remediation Format (Contextual Format Bandit)}
+Implemented in \code{FormatBandit} (\code{backend/engine/selector.py}). Once skill $k$ is selected, a second bandit decides \emph{how} to drill it—\code{error\_spot}, \code{fill\_blank}, or \code{mini\_dialogue}—based on a 6-dimensional learner/skill context vector:
+\[
+  \mathbf{x} = \big[1,\; \mathbb{I}(\text{L1}=\text{pt}),\; \mathbb{I}(\text{mastery} < 0.85),\; \mathbb{I}(\text{pronouns\_det}),\; \mathbb{I}(\text{verbs}),\; \mathbb{I}(\text{vocab})\big]^T \in \mathbb{R}^6
+\]
+(with \code{function\_words} as the reference baseline). Each format $f \in \{0, 1, 2\}$ maintains a Bayesian logistic regression posterior $\mathbf{w}_f \sim \mathcal{N}(\mathbf{m}_f, \mathbf{S}_f)$ predicting the probability that the error \textbf{does not recur} on the learner's \emph{next} attempt at skill $k$: $P(\text{no recurrence} \mid f, \mathbf{x}) = \sigma(\mathbf{x}^T \mathbf{w}_f)$.
+
+\begin{itemize}
+  \item \textbf{Decision (Thompson sampling):} For each format $f$, sample $z_f \sim \mathcal{N}(\mathbf{x}^T \mathbf{m}_f,\, \mathbf{x}^T \mathbf{S}_f \mathbf{x})$ and pick $\arg\max_f \sigma(z_f)$.
+  \item \textbf{Delayed reward update:} The next time the student practices skill $k$, \code{reward} $= 1$ if correct (no recurrence) and $0$ if wrong. We update $(\mathbf{m}_f, \mathbf{S}_f)$ via the exact same rank-1 Laplace + Gaussian conditioning rule along direction $\mathbf{x}$ (with $\mu_z = \mathbf{x}^T \mathbf{m}_f$ and $v = \mathbf{x}^T \mathbf{S}_f \mathbf{x}$):
+  \begin{equation}
+    \mathbf{m}_f \leftarrow \mathbf{m}_f + \frac{\mathbf{S}_f \mathbf{x}}{v}(t^* - \mu_z), \qquad
+    \mathbf{S}_f \leftarrow \mathbf{S}_f - \frac{(\mathbf{S}_f \mathbf{x})(\mathbf{S}_f \mathbf{x})^T}{v^2}(v - s^2).
+  \end{equation}
+  The bandit is shared across all learners so the platform learns which format works best for each L1 and grammar family.
+\end{itemize}
+
+% ============================================================================
+\section{Product Layer: Teacher Brief, Feedback Loop \& Guarded LLM}
+% ============================================================================
+
+\begin{intuitionbox}[Plain-English Intuition: Making the Math Actionable in 30 Seconds]
+In Open English's 24/7 drop-in classes, a teacher meets 2--8 mixed Spanish and Portuguese students seconds before teaching. Nobody can read 18$\times$8 probability tables in 30 seconds. So \code{backend/api/brief.py} compresses the room's posteriors into three things: (1) the room's \textbf{top 3 shared blind spots} plus a 60-second warm-up, (2) \textbf{one-line student cards} flagging who is at risk and their recurring word traps, and (3) \textbf{1-click post-class buttons} so live speaking observations flow straight back into the model.
+\end{intuitionbox}
+
+\subsection{Room Blind Spots, At-Risk Flags \& Error Traps}
+Let $\bm{\theta}_{\text{typical}}$ denote the ``typical learner'' (learner-weighted mean of $\bm{\mu}_{\text{es}}$ and $\bm{\mu}_{\text{pt}}$). For every student $u$ and skill $k$:
+
+\begin{mathbox}[Teacher Brief Risk \& Excess-Error Formulas]
+\begin{equation}
+  P(\text{below typical}_{u,k}) = \Phi\!\left(\frac{\theta_{\text{typical},k} - m^{\text{eff}}_{u,k}}{\sqrt{P_{u,kk}}}\right)
+  \qquad \text{(flagged \textbf{at risk} if } > 0.60\text{)}
+\end{equation}
+\begin{equation}
+  \text{Excess}_{u,k} = P\!\left(\text{error}_{u,k} \text{ at current gap } \Delta t_{u,k}\right) - P\!\left(\text{error}_{\text{typical},k} \text{ at } 24\text{ h}\right)
+\end{equation}
+\end{mathbox}
+
+\begin{itemize}
+  \item \textbf{Top 3 Shared Blind Spots:} Ranked by the room's average $\text{Excess}_{u,k}$ across the 2--8 students, automatically noting if a blind spot is concentrated in Spanish vs.\ Portuguese speakers ($|\overline{\text{Excess}}_{\text{es}} - \overline{\text{Excess}}_{\text{pt}}| > 0.02$).
+  \item \textbf{Recurring Error Traps (\code{store.py}):} Specific words are ranked per student by \textbf{excess errors} ($\sum e - \sum n \cdot \hat{p}$), surfacing personal sticking points rather than words that happen to be hard for everyone.
+\end{itemize}
+
+\subsection{Closed-Loop 1-Click Teacher Feedback}
+Clicking \textbf{Struggled} ($2$ errors out of $3$ pseudo-attempts) or \textbf{Mastered in speech} ($0$ errors out of $3$ pseudo-attempts) feeds directly into \code{LearnerState.update\_session} on an average item ($\beta = 0$, $\Delta t = 1$ h), tempered by $\tau^2 = 4.0$, spilling over via $\mathbf{P}$, and with \code{count\_practice = False} (live speech observations measure ability without pretending the student completed a drill).
+
+\subsection{Optional Guarded Local LLM (\texorpdfstring{\code{LFM2.5-230M}}{LFM2.5-230M})}
+Implemented in \code{backend/api/llm.py}. An optional tiny local model (\code{LFM2.5-230M-mlx-8bit} via \code{mlx\_lm.server}) can rewrite the brief's deterministic template into warmer 1--2 sentence coaching notes. It \textbf{never touches the math or rankings}, and its output is automatically rejected (falling back to the deterministic template) if the server is offline, slow ($> 8$ s), empty/too long, or \textbf{introduces any number not present in the source facts}.
+
+\clearpage
+% ============================================================================
+\section{Zero-Leakage Evaluation, Benchmarks \& Honest Limitations}
+% ============================================================================
+
+\subsection{Strict Zero-Leakage Protocol}
+Evaluated in \code{backend/engine/evaluate.py} and \code{scripts/run\_benchmarks.py}:
+\begin{enumerate}
+  \item \textbf{Learner-Level Split (never row-level):} Every user ID is hashed deterministically via \code{md5("oe-split-v1:" + user\_id) \% 100} into \textbf{70\% train} (28,262 learners: EM fit + calibration), \textbf{10\% validation} (4,072 learners: grid search over $\alpha, \tau^2, \kappa$), and \textbf{20\% test} (8,037 learners; 919,991 rows: untouched until final reporting).
+  \item \textbf{Prequential (Predict-Then-Absorb) Scoring:} Every test learner is replayed session by session in chronological order. All rows in a session are predicted using \emph{only} the pre-session state, then absorbed. Rows sharing a timestamp never inform each other (unit-tested in \code{tests/test\_evaluate.py} by flipping future outcomes and asserting earlier predictions stay bit-for-bit identical).
+  \item \textbf{Temporal-Forward Check:} Freeze the entire population fit at \textbf{Day 6} and score strictly on held-out test learners who first appear after Day 6.
+\end{enumerate}
+
+\subsection{Metrics Explained (\texorpdfstring{\code{backend/engine/metrics.py}}{backend/engine/metrics.py})}
+Every metric is computed at the exact \textbf{attempt level} (each row contributes $e$ error attempts and $n-e$ correct attempts):
+\begin{itemize}
+  \item \textbf{Log-Loss (lower is better):} $-\frac{1}{\sum n_r} \sum_r \big[e_r \log p_r + (n_r - e_r)\log(1 - p_r)\big]$. Rewards both accurate ranking and honest probabilities; heavily penalizes confident wrong predictions.
+  \item \textbf{Weighted ROC-AUC (higher is better; 0.5 = random):} Probability that a randomly drawn actual error receives a higher predicted risk score than a randomly drawn correct attempt.
+  \item \textbf{Top-10\% Risk Lift:} Actual error rate inside the 10\% of attempts the model rates riskiest, divided by the overall base error rate (directly measures the value of teacher alerts and review queues).
+  \item \textbf{Adaptive ECE (Expected Calibration Error, lower is better):} Splits attempts into 20 equal-mass probability bins and averages $|\text{predicted error rate} - \text{observed error rate}|$.
+  \item \textbf{Paired Poisson Bootstrap:} Resamples \emph{learners} (not rows, preserving within-learner correlation) 1,000 times to produce valid 95\% confidence intervals on model differences.
+\end{itemize}
+
+\subsection{Held-Out Test Results (\texorpdfstring{\code{results/BENCHMARKS.md}}{results/BENCHMARKS.md})}
+We compare four models: \textbf{Global Only} (L1 prior + difficulty + forgetting, no personalization), \textbf{Individual Only} (unpooled Beta(1,1) per learner-skill), \textbf{Hier.\ Independent} (diagonal $\bm{\Sigma}$, zero cross-skill transfer), and \textbf{Hier.\ Correlated} (full model). Format below is \textbf{Log-Loss / ROC-AUC}:
+
+\begin{center}\footnotesize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.4cm} c c c >{\bfseries}c >{\raggedright\arraybackslash}X}
+\toprule
+\rowcolor{rowtint} History Bucket ($n$ = absorbed + 1) & Global Only & Individual Only & Hier.\ Indep. & Hier.\ Corr. & Corr.\ vs.\ Global (95\% CI) \\
+\midrule
+First contact ($n=1\text{--}5$) & 0.3288 / 0.579 & 0.6882 / 0.500 & 0.3288 / 0.579 & 0.3288 / 0.579 & $0.00\%$ $[-0.02, +0.02]$ (pure prior) \\
+Cold, after 1st session (1--14) & 0.3058 / 0.577 & 0.4467 / 0.558 & 0.3039 / 0.600 & 0.3030 / 0.608 & \textbf{+0.89\%} $[+0.69, +1.12]$ \\
+Mid ($n=16\text{--}50$) & 0.3022 / 0.589 & 0.3826 / 0.570 & 0.2993 / 0.616 & 0.2980 / 0.624 & \textbf{+1.38\%} $[+1.11, +1.67]$ \\
+Warm ($n=51+$) & 0.2968 / 0.602 & 0.3221 / 0.594 & 0.2915 / 0.640 & 0.2903 / 0.648 & \textbf{+2.20\%} $[+1.87, +2.59]$ \\
+\midrule
+\textbf{All test rows (919,991)} & 0.3027 / 0.595 & 0.3935 / 0.570 & 0.2988 / 0.625 & 0.2978 / 0.632 & \textbf{+1.63\%} $[+1.41, +1.88]$ \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{itemize}
+  \item \textbf{Cold-start pooling:} Cuts first-contact log-loss in half (\code{0.329} vs.\ \code{0.688} unpooled).
+  \item \textbf{Cross-skill transfer (\code{correlated} vs.\ \code{independent}):} Adds \textbf{+0.27\% to +0.43\%} further log-loss reduction in every post-first-contact bucket (+0.35\% overall, 95\% CI $[+0.29\%, +0.41\%]$, AUC \code{0.625 $\to$ 0.632}).
+  \item \textbf{Risk ranking \& calibration:} Top-10\% riskiest attempts error at \textbf{1.91$\times$} the base rate (prior alone: 1.57$\times$; unpooled: 1.22$\times$). Adaptive \textbf{ECE = 0.0030}.
+  \item \textbf{Temporal-forward check (frozen at Day 6):} Identical ordering (overall AUC \code{0.590 $\to$ 0.621}).
+  \item \textbf{Platform flywheel (cold-start $n \le 10$ as training pool grows):} AUC climbs monotonically from \textbf{0.525} (25 learners) $\to$ \textbf{0.565} (500 learners) $\to$ \textbf{0.588} (28,262 learners); log-loss drops from \code{0.3348} to \code{0.3219}.
+  \item \textbf{Counterfactual policy simulation (\code{simulate.py}):} Under default dynamics (ZPD-shaped learning gains, transfer 0.3), \textbf{Thompson/ZPD} reaches 80\% skills mastered in \textbf{10.5 sessions} vs.\ \textbf{16.5} for random and \textbf{21.0} for weakest-skill (faster than random for \textbf{97\%} of paired learners).
+  \item \textbf{Format bandit simulation:} Contextual Thompson sampling cuts cumulative regret from \code{435.6} (random) and \code{174.9} (non-contextual) down to \textbf{67.2} (\code{0.0078} regret/round in the final 1,000 rounds).
+\end{itemize}
+
+\subsection{Honest Empirical Limitations}
+\begin{calloutbox}[What the Data Can — and Cannot — Prove]
+\begin{enumerate}
+  \item \textbf{Binary click data at $\sim$90\% accuracy carries weak signal per attempt.} Over Duolingo's 12-day window, measured within-learner improvement is tiny ($\gamma \approx 0.016$) and between-session drift did not help ($\kappa = 0$). That is precisely \emph{why} L1 cohort priors, cross-skill transfer, item difficulty, and high-signal teacher observations matter so much.
+  \item \textbf{Simulations depend on explicit assumptions.} Offline logs do not reveal what would have happened under an alternative exercise selector or format. Learning gains (\code{gain\_shape}, \code{transfer}, \code{learn\_rate}) and format effects are explicitly declared assumptions, stress-tested across sensitivity tables in \code{results/BENCHMARKS.md} (gains shrink when ZPD/transfer assumptions are turned off, but remain positive).
+  \item \textbf{Teacher observation weight is a starting prior.} Counting a 1-click teacher observation as 3 tempered pseudo-attempts is a principled initial assumption until real teacher-reliability data is collected in production.
+\end{enumerate}
+\end{calloutbox}
+
+\clearpage
+% ============================================================================
+\section{Plain-English Glossary \& Codebase Map}
+% ============================================================================
+
+\begin{center}\footnotesize
+\begin{tabularx}{\textwidth}{>{\bfseries\raggedright\arraybackslash}p{3.0cm} L >{\raggedright\arraybackslash}p{4.4cm}}
+\toprule
+\rowcolor{rowtint} Concept & Plain-English Translation & Code Location \\
+\midrule
+Hierarchical Bayesian Model & Two-layer model: learn the group pattern across all students, then personalize each student starting from that pattern. & \code{backend/engine/model.py} \\
+Empirical Bayes / Shrinkage & Automatically pull noisy estimates (rare words or brand-new students) back toward the group average. & \code{backend/engine/fit.py} \\
+Item Response Theory (IRT) & Separates ``hard question'' ($\beta_i$) from ``weak student'' ($\theta_u$) using only pass/fail behavior. & \code{backend/engine/fit.py} \\
+Laplace-EM & Alternates estimating students and world parameters, approximating posteriors with fast bell curves. & \code{backend/engine/fit.py} \\
+Gauss--Hermite Quadrature & Evaluates a curved function at 10 smart weighted points across a bell curve for accurate expected probabilities. & \code{backend/engine/model.py} \\
+Session Overdispersion ($\tau^2$) & Noise buffer acknowledging within-session mistakes cluster (distraction/fatigue), preventing wild overreaction. & \code{backend/engine/learner.py} \\
+Gaussian Conditioning & Closed-form bell-curve math letting an answer on skill A gently update correlated skill B through $\mathbf{P}$. & \code{backend/engine/learner.py} \\
+Thompson Sampling + ZPD & Samples from uncertainty to balance exploration/exploitation, targeting the $\sim$72.5\% sweet spot + info gain. & \code{backend/engine/selector.py} \\
+Contextual Format Bandit & Learns which exercise style prevents error recurrence best for each native language, skill family, and mastery level. & \code{backend/engine/selector.py} \\
+Prequential Evaluation & Strict chronological testing: always predict first, score, and only then reveal the answer (zero lookahead). & \code{backend/engine/evaluate.py} \\
+Teacher Brief \& Guarded LLM & Compresses 2--8 students into a 30-second cheat sheet with 1-click feedback and a fact-checked local prose polisher. & \code{backend/api/brief.py}, \code{backend/api/llm.py} \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\end{document}

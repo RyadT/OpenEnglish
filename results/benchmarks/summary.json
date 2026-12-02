@@ -1,0 +1,131 @@
+{
+  "data": {
+    "events": 4590639,
+    "learners": 40371,
+    "items": 2980,
+    "skills": 18
+  },
+  "split": {
+    "train": 28262,
+    "valid": 4072,
+    "test": 8037,
+    "method": "md5(salt + user_id) % 100: <20 test, 20-29 valid, else train"
+  },
+  "leakage_checks": {
+    "learner_sets_disjoint": true,
+    "population_fit_learners": 28262,
+    "test_learners_in_population_fit": 0,
+    "calibration": "prequential replay of training learners only",
+    "hyperparameters": "validation learners only",
+    "scoring": "session-level predict-then-update; within-session rows never inform each other",
+    "pre_window_history_features": "not used (history_seen/history_correct predate the window and would leak warm information into cold start)"
+  },
+  "model": {
+    "skills": [
+      "articles",
+      "auxiliaries_modals",
+      "be_verb",
+      "conjunctions",
+      "core_nouns",
+      "determiners_quantifiers",
+      "modifiers_adj_adv",
+      "object_pronouns",
+      "other_vocab",
+      "past_tense_verbs",
+      "plural_nouns",
+      "possessive_determiners",
+      "prepositions",
+      "present_verbs",
+      "question_relative_words",
+      "subject_pronouns",
+      "third_person_verbs",
+      "verb_infinitives_gerunds"
+    ],
+    "skill_labels": {
+      "articles": "Articles (a / an / the)",
+      "auxiliaries_modals": "Auxiliaries & modals (do / have / can)",
+      "be_verb": "Verb 'to be'",
+      "conjunctions": "Conjunctions",
+      "core_nouns": "Core nouns",
+      "determiners_quantifiers": "Determiners & quantifiers",
+      "modifiers_adj_adv": "Adjectives & adverbs",
+      "object_pronouns": "Object pronouns",
+      "other_vocab": "Other vocabulary",
+      "past_tense_verbs": "Past tense verbs",
+      "plural_nouns": "Plural nouns",
+      "possessive_determiners": "Possessives (my / his / their)",
+      "prepositions": "Prepositions",
+      "present_verbs": "Present simple verbs",
+      "question_relative_words": "Question & relative words",
+      "subject_pronouns": "Subject pronouns",
+      "third_person_verbs": "3rd-person -s",
+      "verb_infinitives_gerunds": "Infinitives & gerunds"
+    },
+    "selected": {
+      "full": {
+        "structure": "full",
+        "alpha": 0.3,
+        "tau2": 4.0,
+        "kappa": 0.0,
+        "calib": -0.11360070345337311,
+        "valid_logloss": 0.3016368067602016,
+        "valid_auc": 0.6335480952957759,
+        "tau2_at_grid_edge": false
+      },
+      "diagonal": {
+        "structure": "diagonal",
+        "alpha": 0.0,
+        "tau2": 2.0,
+        "kappa": 0.01,
+        "calib": -0.12423901223943384,
+        "valid_logloss": 0.3026061189255888,
+        "valid_auc": 0.6270787215125074,
+        "tau2_at_grid_edge": false
+      }
+    },
+    "calib": -0.11360070345337311,
+    "lam": [
+      0.03363092371379917,
+      0.05706207122614298,
+      0.01921988411364468,
+      0.03603570251613782,
+      0.044463564927196775,
+      0.029668861480590454,
+      0.0450579096137501,
+      0.0630898451117973,
+      0.06685167439616381,
+      0.038027489359868265,
+      0.05787530881548993,
+      0.02789529943692284,
+      0.04976679224425312,
+      0.03645634677583025,
+      0.06494699987134286,
+      0.02453849286694947,
+      0.03579612921815495,
+      0.020532050861456715
+    ],
+    "gamma": [
+      0.009311896980482792,
+      0.005941899044574627,
+      0.02810151028417764,
+      0.025424161716164177,
+      0.01150017891829851,
+      0.0,
+      0.009265459883716578,
+      0.016254919121390533,
+      0.035890049205776695,
+      0.047821142112913134,
+      0.009972130687774113,
+      0.014917054539782362,
+      0.0,
+      0.021878275309105272,
+      0.0027902506418428443,
+      0.03147485588808746,
+      0.018493120535049142,
+      0.028536929708380558
+    ],
+    "sigma_beta": 0.9668524080793128,
+    "em_iterations": 25
+  },
+  "runtime_seconds": 465.3
+}

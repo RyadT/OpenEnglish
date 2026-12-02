@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store
+data/raw/
+data/processed/*.csv.gz
+data/processed/*.parquet
+LFM2.5-230M-mlx-8bit/
+results/benchmark_run.log
+node_modules/
+frontend/dist/
+*.tsbuildinfo
+.claude/

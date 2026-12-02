@@ -1,0 +1,267 @@
+{
+  "raw_total_rows": 12854226,
+  "date_range_utc": {
+    "start": "2013-02-28T18:28:01+00:00",
+    "end": "2013-03-12T16:14:57+00:00",
+    "span_days": 11.91
+  },
+  "language_pairs": {
+    "es->en": 3641179,
+    "en->es": 3407689,
+    "en->fr": 1873734,
+    "en->de": 1452597,
+    "pt->en": 949460,
+    "en->it": 793935,
+    "it->en": 424152,
+    "en->pt": 311480
+  },
+  "filtered_slice": {
+    "definition": "learning_language == 'en' AND ui_language in ('es', 'pt')",
+    "total_rows": 4590639,
+    "share_of_raw_pct": 35.71,
+    "unique_lexemes": 2980,
+    "l1_rows": {
+      "pt": 949460,
+      "es": 3641179
+    },
+    "l1_users": {
+      "pt": 8637,
+      "es": 31734
+    },
+    "l1_overall_error_rate": {
+      "es": 0.09606,
+      "pt": 0.09274
+    },
+    "slice_file_mb": 88.72
+  },
+  "user_tracking": {
+    "unique_users": 40371,
+    "users_with_2plus_sessions": 28448,
+    "users_with_5plus_sessions": 15779,
+    "users_with_10plus_sessions": 8572,
+    "users_with_20plus_sessions": 3570,
+    "users_with_50plus_rows": 17332,
+    "users_with_200plus_rows": 5888,
+    "users_spanning_1plus_days": 16339,
+    "users_spanning_7plus_days": 5455,
+    "rows_per_user_quantiles": {
+      "p10": 7.0,
+      "p25": 11.0,
+      "p50": 35.0,
+      "p75": 114.0,
+      "p90": 280.0,
+      "p99": 1064.0,
+      "max": 19194.0
+    },
+    "sessions_per_user_quantiles": {
+      "p10": 1.0,
+      "p25": 1.0,
+      "p50": 3.0,
+      "p75": 8.0,
+      "p90": 18.0,
+      "p99": 63.0,
+      "max": 639.0
+    },
+    "active_span_days_quantiles": {
+      "p10": 0.0,
+      "p25": 0.0,
+      "p50": 0.04,
+      "p75": 3.988,
+      "p90": 7.972,
+      "p99": 11.073,
+      "max": 11.826
+    },
+    "distinct_skills_per_user_quantiles": {
+      "p10": 2.0,
+      "p25": 4.0,
+      "p50": 7.0,
+      "p75": 10.0,
+      "p90": 14.0,
+      "p99": 18.0,
+      "max": 18.0
+    },
+    "delta_hours_quantiles_sampled": {
+      "p10": 0.061,
+      "p25": 0.127,
+      "p50": 10.009,
+      "p75": 101.774,
+      "p90": 432.562,
+      "p99": 2784.721,
+      "max": 8038.717
+    }
+  },
+  "skills": {
+    "articles": {
+      "es_rows": 149432,
+      "es_attempts": 448060,
+      "es_error_rate": 0.1061,
+      "pt_rows": 39081,
+      "pt_attempts": 111125,
+      "pt_error_rate": 0.10543,
+      "es_minus_pt_pp": 0.067
+    },
+    "auxiliaries_modals": {
+      "es_rows": 37807,
+      "es_attempts": 71000,
+      "es_error_rate": 0.15066,
+      "pt_rows": 6180,
+      "pt_attempts": 11853,
+      "pt_error_rate": 0.10723,
+      "es_minus_pt_pp": 4.343
+    },
+    "be_verb": {
+      "es_rows": 167479,
+      "es_attempts": 406075,
+      "es_error_rate": 0.09303,
+      "pt_rows": 42889,
+      "pt_attempts": 101535,
+      "pt_error_rate": 0.09108,
+      "es_minus_pt_pp": 0.195
+    },
+    "conjunctions": {
+      "es_rows": 76817,
+      "es_attempts": 159416,
+      "es_error_rate": 0.11338,
+      "pt_rows": 20765,
+      "pt_attempts": 41443,
+      "pt_error_rate": 0.11336,
+      "es_minus_pt_pp": 0.002
+    },
+    "core_nouns": {
+      "es_rows": 1363409,
+      "es_attempts": 2360988,
+      "es_error_rate": 0.08715,
+      "pt_rows": 375221,
+      "pt_attempts": 650720,
+      "pt_error_rate": 0.08606,
+      "es_minus_pt_pp": 0.108
+    },
+    "determiners_quantifiers": {
+      "es_rows": 26576,
+      "es_attempts": 44596,
+      "es_error_rate": 0.11736,
+      "pt_rows": 6005,
+      "pt_attempts": 10087,
+      "pt_error_rate": 0.11361,
+      "es_minus_pt_pp": 0.375
+    },
+    "modifiers_adj_adv": {
+      "es_rows": 253403,
+      "es_attempts": 434473,
+      "es_error_rate": 0.0984,
+      "pt_rows": 62417,
+      "pt_attempts": 108008,
+      "pt_error_rate": 0.10033,
+      "es_minus_pt_pp": -0.192
+    },
+    "object_pronouns": {
+      "es_rows": 54663,
+      "es_attempts": 118399,
+      "es_error_rate": 0.11695,
+      "pt_rows": 12484,
+      "pt_attempts": 26879,
+      "pt_error_rate": 0.09803,
+      "es_minus_pt_pp": 1.892
+    },
+    "other_vocab": {
+      "es_rows": 71372,
+      "es_attempts": 142870,
+      "es_error_rate": 0.06012,
+      "pt_rows": 18849,
+      "pt_attempts": 33186,
+      "pt_error_rate": 0.05975,
+      "es_minus_pt_pp": 0.036
+    },
+    "past_tense_verbs": {
+      "es_rows": 34786,
+      "es_attempts": 55817,
+      "es_error_rate": 0.14465,
+      "pt_rows": 4686,
+      "pt_attempts": 7566,
+      "pt_error_rate": 0.12649,
+      "es_minus_pt_pp": 1.816
+    },
+    "plural_nouns": {
+      "es_rows": 328061,
+      "es_attempts": 582565,
+      "es_error_rate": 0.09053,
+      "pt_rows": 88671,
+      "pt_attempts": 154765,
+      "pt_error_rate": 0.09371,
+      "es_minus_pt_pp": -0.318
+    },
+    "possessive_determiners": {
+      "es_rows": 129750,
+      "es_attempts": 230620,
+      "es_error_rate": 0.11304,
+      "pt_rows": 33644,
+      "pt_attempts": 61178,
+      "pt_error_rate": 0.11465,
+      "es_minus_pt_pp": -0.161
+    },
+    "prepositions": {
+      "es_rows": 106131,
+      "es_attempts": 169219,
+      "es_error_rate": 0.12391,
+      "pt_rows": 25597,
+      "pt_attempts": 38402,
+      "pt_error_rate": 0.11869,
+      "es_minus_pt_pp": 0.522
+    },
+    "present_verbs": {
+      "es_rows": 267145,
+      "es_attempts": 486266,
+      "es_error_rate": 0.09188,
+      "pt_rows": 67346,
+      "pt_attempts": 118764,
+      "pt_error_rate": 0.08343,
+      "es_minus_pt_pp": 0.845
+    },
+    "question_relative_words": {
+      "es_rows": 57926,
+      "es_attempts": 99138,
+      "es_error_rate": 0.09697,
+      "pt_rows": 15428,
+      "pt_attempts": 26518,
+      "pt_error_rate": 0.09401,
+      "es_minus_pt_pp": 0.295
+    },
+    "subject_pronouns": {
+      "es_rows": 226289,
+      "es_attempts": 416009,
+      "es_error_rate": 0.09167,
+      "pt_rows": 59451,
+      "pt_attempts": 109715,
+      "pt_error_rate": 0.08965,
+      "es_minus_pt_pp": 0.202
+    },
+    "third_person_verbs": {
+      "es_rows": 223431,
+      "es_attempts": 422232,
+      "es_error_rate": 0.10359,
+      "pt_rows": 59946,
+      "pt_attempts": 113065,
+      "pt_error_rate": 0.09593,
+      "es_minus_pt_pp": 0.767
+    },
+    "verb_infinitives_gerunds": {
+      "es_rows": 66702,
+      "es_attempts": 104543,
+      "es_error_rate": 0.13722,
+      "pt_rows": 10800,
+      "pt_attempts": 17769,
+      "pt_error_rate": 0.1098,
+      "es_minus_pt_pp": 2.742
+    }
+  },
+  "top_other_vocab_tags": {
+    "ij": 43718,
+    "num,sp": 9465,
+    "@ij:thank_you": 9228,
+    "apos": 8725,
+    "preadv": 7500,
+    "gen": 7025,
+    "np,loc": 2490,
+    "num,sg": 2070
+  }
+}
