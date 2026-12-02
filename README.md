@@ -13,6 +13,23 @@ brief.
   Practice, Drop-In Teacher Brief with closed-loop feedback, and the Model Lab ("Smarter Over
   Time") analytics & live policy simulator.
 
+## Prototype Preview
+
+### 1. Adaptive Student Practice
+Real held-out learners (or fresh `n=0` ES/PT cold-start students), Thompson/ZPD exercise selection (~72% target success), live Laplace posterior updates with cross-skill spillover, and 18-skill Bayesian shrinkage bars.
+
+![Student Practice](docs/screenshots/student_practice.png)
+
+### 2. Drop-In Teacher Brief (30-Second Pre-Class Cheat Sheet)
+Mixed ES/PT drop-in room builder, shared blind spots ranked by excess error probability, 60-second warm-ups, and 1-click teacher observations ("Struggled" / "Mastered in speech") that feed directly back into each learner's posterior.
+
+![Drop-In Teacher Brief](docs/screenshots/teacher_brief.png)
+
+### 3. Model Lab ("Smarter Over Time")
+Zero-leakage prequential learning curves on 8,037 held-out learners, 95% paired-bootstrap confidence intervals, the platform flywheel (25 → 28k learners), and an interactive policy simulator.
+
+![Model Lab](docs/screenshots/model_lab.png)
+
 ## Data
 
 `data/processed/hlr_en_latam.csv.gz`: Duolingo HLR traces (Settles & Meeder, ACL 2016), filtered
