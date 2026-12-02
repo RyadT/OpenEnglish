@@ -325,6 +325,7 @@ export interface BucketEntry {
   individual_only: BucketModelStats;
   hierarchical_independent: BucketModelStats;
   hierarchical_correlated: BucketModelStats;
+  logistic_pfa?: BucketModelStats; // external baseline (PFA-style logistic regression)
   _n_learners: number;
   _paired_bootstrap?: Record<string, PairedBootstrapCI>;
 }

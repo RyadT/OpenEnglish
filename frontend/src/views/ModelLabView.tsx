@@ -30,7 +30,7 @@ import {
 } from 'lucide-react';
 import { api } from '../api';
 import { CorrelationHeatmap } from '../components/CorrelationHeatmap';
-import type { ModelOverviewResponse, PolicySimResponse } from '../types';
+import type { ModelOverviewResponse, PairedBootstrapCI, PolicySimResponse } from '../types';
 import { pct, pp, SHORT_SKILL_LABELS } from '../utils';
 
 interface ModelLabViewProps {
@@ -44,6 +44,28 @@ const BUCKET_ROWS: Array<{ key: string; label: string; note: string }> = [
   { key: 'warm_n51_plus', label: 'Warm (51+ events)', note: 'Established profile' },
   { key: 'all', label: 'All Held-Out Test Rows', note: '8,037 learners' },
 ];
+
+/** Signed percent with a true minus sign; rounds to 2 dp first so it never prints "−0.00". */
+const signedPct = (x: number) => {
+  const r = Math.round(x * 100) / 100;
+  return r === 0 ? '0.00' : `${r > 0 ? '+' : '−'}${Math.abs(r).toFixed(2)}`;
+};
+
+/** Change in log-loss (negative = better) with its 95% CI on the same scale. */
+function LogLossDelta({ ci }: { ci?: PairedBootstrapCI }) {
+  if (!ci) return <>—</>;
+  const [lo, hi] = ci.relative_reduction_pct_ci95;
+  return (
+    <div>
+      <span className={lo > 0 ? 'font-semibold text-emerald-700' : 'text-slate-500'}>
+        {signedPct(-ci.relative_reduction_pct)}%
+      </span>
+      <div className="text-[10px] text-slate-400">
+        [{signedPct(-hi)}, {signedPct(-lo)}]
+      </div>
+    </div>
+  );
+}
 
 const MODEL_COLORS = {
   hierarchical_correlated: '#2563EB', // Cobalt primary
@@ -191,12 +213,8 @@ export function ModelLabView({ overview }: ModelLabViewProps) {
 
   const dataStats = overview.benchmarks.summary.data;
   const allBucket = overview.benchmarks.buckets.all;
-  const coldBucket = overview.benchmarks.buckets.cold_n1_5;
+  const pfaAll = allBucket.logistic_pfa;
   const tfAll = overview.benchmarks.temporal_forward.ablation.buckets.all;
-  const coldReductionPct =
-    ((coldBucket.individual_only.logloss - coldBucket.hierarchical_correlated.logloss) /
-      coldBucket.individual_only.logloss) *
-    100;
   const fwFirst = flywheelChartData[0];
   const fwLast = flywheelChartData[flywheelChartData.length - 1];
   const fbPolicies = overview.benchmarks.format_bandit_simulation?.policies;
@@ -229,19 +247,22 @@ export function ModelLabView({ overview }: ModelLabViewProps) {
 
         <div className="rounded-xl border border-slate-200/90 bg-white p-4 shadow-2xs">
           <div className="flex items-center justify-between text-xs font-medium text-slate-500">
-            <span>Cold-Start Log-Loss vs Unpooled</span>
+            <span>Held-Out Error Ranking (AUC)</span>
             <TrendingUp className="h-4 w-4 text-emerald-600" />
           </div>
           <div className="mt-2 flex items-baseline gap-2 tabular-nums">
             <span className="text-2xl font-bold tracking-tight text-emerald-700">
-              −{coldReductionPct.toFixed(0)}%
+              {allBucket.hierarchical_correlated.auc.toFixed(3)}
             </span>
-            <span className="font-mono text-xs font-medium text-slate-600">
-              {coldBucket.individual_only.logloss.toFixed(3)} → {coldBucket.hierarchical_correlated.logloss.toFixed(3)}
+            <span className="text-xs font-medium text-slate-500">
+              vs {pfaAll ? `${pfaAll.auc.toFixed(3)} logistic · ` : ''}
+              {allBucket.global_only.auc.toFixed(3)} prior-only
             </span>
           </div>
           <p className="mt-1 text-[11px] text-slate-500">
-            Cohort prior + IRT difficulty make session 1 immediately calibrated
+            {pfaAll
+              ? 'Beats a tuned logistic regression on past right/wrong counts (PFA), all test rows'
+              : 'All held-out test rows, scored session by session'}
           </p>
         </div>
 
@@ -393,9 +414,15 @@ export function ModelLabView({ overview }: ModelLabViewProps) {
                 <th className="px-2 py-2.5 text-right">Global Only</th>
                 <th className="px-2 py-2.5 text-right">Individual Only</th>
                 <th className="px-2 py-2.5 text-right">Hier. Indep.</th>
+                <th
+                  className="px-2 py-2.5 text-right"
+                  title="External baseline: logistic regression on item, L1 × skill, forgetting and the learner's past right/wrong counts (Performance Factors Analysis style)"
+                >
+                  Logistic (PFA)
+                </th>
                 <th className="px-2 py-2.5 text-right text-[#2563EB]">Hier. Correlated</th>
                 <th className="px-2 py-2.5 text-right">Δ Log-Loss vs Global (95% CI)</th>
-                <th className="py-2.5 pl-2 pr-3 text-right">Transfer Gain vs Indep. (95% CI)</th>
+                <th className="py-2.5 pl-2 pr-3 text-right">Δ Log-Loss vs Indep. (95% CI)</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 tabular-nums">
@@ -425,6 +452,16 @@ export function ModelLabView({ overview }: ModelLabViewProps) {
                       <div>{b.hierarchical_independent.logloss.toFixed(4)}</div>
                       <div className="text-[10px] text-slate-400">AUC {b.hierarchical_independent.auc.toFixed(3)}</div>
                     </td>
+                    <td className="px-2 py-2.5 text-right font-mono text-slate-700">
+                      {b.logistic_pfa ? (
+                        <>
+                          <div>{b.logistic_pfa.logloss.toFixed(4)}</div>
+                          <div className="text-[10px] text-slate-400">AUC {b.logistic_pfa.auc.toFixed(3)}</div>
+                        </>
+                      ) : (
+                        '—'
+                      )}
+                    </td>
                     <td className="px-2 py-2.5 text-right font-mono font-bold text-[#2563EB]">
                       <div>{b.hierarchical_correlated.logloss.toFixed(4)}</div>
                       <div className="text-[10px] font-semibold text-blue-600">
@@ -432,48 +469,10 @@ export function ModelLabView({ overview }: ModelLabViewProps) {
                       </div>
                     </td>
                     <td className="px-2 py-2.5 text-right font-mono text-[11px]">
-                      {vsGlobal ? (
-                        <div>
-                          <span
-                            className={
-                              vsGlobal.relative_reduction_pct_ci95[0] > 0
-                                ? 'font-semibold text-emerald-700'
-                                : 'text-slate-500'
-                            }
-                          >
-                            {vsGlobal.relative_reduction_pct >= 0 ? '−' : '+'}
-                            {Math.abs(vsGlobal.relative_reduction_pct).toFixed(2)}%
-                          </span>
-                          <div className="text-[10px] text-slate-400">
-                            [{vsGlobal.relative_reduction_pct_ci95[0].toFixed(2)},{' '}
-                            {vsGlobal.relative_reduction_pct_ci95[1].toFixed(2)}%]
-                          </div>
-                        </div>
-                      ) : (
-                        '—'
-                      )}
+                      <LogLossDelta ci={vsGlobal} />
                     </td>
                     <td className="py-2.5 pl-2 pr-3 text-right font-mono text-[11px]">
-                      {vsIndep ? (
-                        <div>
-                          <span
-                            className={
-                              vsIndep.relative_reduction_pct_ci95[0] > 0
-                                ? 'font-semibold text-emerald-700'
-                                : 'text-slate-500'
-                            }
-                          >
-                            {vsIndep.relative_reduction_pct >= 0 ? '−' : '+'}
-                            {Math.abs(vsIndep.relative_reduction_pct).toFixed(2)}%
-                          </span>
-                          <div className="text-[10px] text-slate-400">
-                            [{vsIndep.relative_reduction_pct_ci95[0].toFixed(2)},{' '}
-                            {vsIndep.relative_reduction_pct_ci95[1].toFixed(2)}%]
-                          </div>
-                        </div>
-                      ) : (
-                        '—'
-                      )}
+                      <LogLossDelta ci={vsIndep} />
                     </td>
                   </tr>
                 );
@@ -495,6 +494,7 @@ export function ModelLabView({ overview }: ModelLabViewProps) {
           <div className="flex items-center gap-3 font-mono text-[11px] font-semibold text-emerald-800 tabular-nums">
             <span>
               AUC {tfAll.global_only.auc.toFixed(3)} → {tfAll.hierarchical_correlated.auc.toFixed(3)}
+              {tfAll.logistic_pfa && <> (logistic {tfAll.logistic_pfa.auc.toFixed(3)})</>}
             </span>
             <span>·</span>
             <span>
@@ -893,16 +893,17 @@ export function ModelLabView({ overview }: ModelLabViewProps) {
                       <tr key={name} className="hover:bg-slate-50/70">
                         <td className="py-2 pl-3 pr-2 font-medium text-slate-800">{name}</td>
                         <td className="px-2 py-2 text-right font-mono text-slate-600">
-                          {p.random.sessions_to_80pct_mastered_median.toFixed(0)}s
+                          {p.random.sessions_to_80pct_mastered_median.toFixed(1)}s
                         </td>
                         <td className="px-2 py-2 text-right font-mono text-slate-600">
-                          {p.weakest_skill.sessions_to_80pct_mastered_median.toFixed(0)}s
+                          {p.weakest_skill.sessions_to_80pct_mastered_median.toFixed(1)}s
                         </td>
                         <td className="px-2 py-2 text-right font-mono font-bold text-[#2563EB]">
-                          {p.hierarchical_ts_zpd.sessions_to_80pct_mastered_median.toFixed(0)}s
+                          {p.hierarchical_ts_zpd.sessions_to_80pct_mastered_median.toFixed(1)}s
                         </td>
                         <td className="px-2 py-2 text-right font-mono font-semibold text-emerald-700">
-                          +{p.hierarchical_ts_zpd.paired_mean_sessions_saved_vs_random_80pct.toFixed(1)}s
+                          {p.hierarchical_ts_zpd.paired_mean_sessions_saved_vs_random_80pct >= 0 ? '+' : '−'}
+                          {Math.abs(p.hierarchical_ts_zpd.paired_mean_sessions_saved_vs_random_80pct).toFixed(1)}s
                         </td>
                         <td className="py-2 pl-2 pr-3 text-right font-mono font-semibold text-slate-800">
                           {pct(p.hierarchical_ts_zpd.paired_share_faster_than_random_80pct, 0)}
@@ -914,7 +915,9 @@ export function ModelLabView({ overview }: ModelLabViewProps) {
               </table>
             </div>
             <p className="mt-1.5 text-[10px] text-slate-400">
-              Median sessions to reach 80% of skills mastered (threshold 95%). Gains remain positive even with flat learning gains and zero cross-skill transfer.
+              Median sessions to reach 80% of skills mastered (threshold 95%; 61 = not reached in 60 sessions). The default
+              scenario assumes learning gains peak at the success rate the policy targets; with flat gains the advantage
+              mostly disappears. This shows the policy behaves as designed, not that it helps real learners: that needs an A/B test.
             </p>
           </div>
 

@@ -284,10 +284,11 @@ Each row logs a learner practicing one specific English lexeme during a single s
   \item \code{session\_seen} ($n$) and \code{session\_correct} ($c$): Attempts in that session and how many were right. Errors are $e = n - c$.
 \end{itemize}
 
-\begin{calloutbox}[Two Crucial Data Facts (Often Asked in Reviews)]
+\begin{calloutbox}[Three Crucial Data Facts (Often Asked in Reviews)]
 \begin{enumerate}
   \item \textbf{Question difficulty is NOT in the dataset.} Duolingo provides only pass/fail behavior—no human difficulty scores. Our statistical model learns every item's difficulty $\beta_i$ automatically from student outcomes.
   \item \textbf{We deliberately throw away \code{history\_seen} and \code{history\_correct}.} Those columns summarize activity from \textit{before} the 12-day window. Including them would leak warm history into what we claim is cold-start evaluation.
+  \item \textbf{``Cold start'' means cold to the model, not new to English.} HLR traces are review sessions of words Duolingo had already taught: at their first observed row, the median learner had already seen that word 5 times, last about 4 days earlier. Our cold rows therefore measure what the cohort prior does with no data on the learner. How well it works for learners who are genuinely new is not tested.
 \end{enumerate}
 \end{calloutbox}
 
@@ -670,30 +671,32 @@ Every metric is computed at the exact \textbf{attempt level} (each row contribut
 \end{itemize}
 
 \subsection{Held-Out Test Results (\texorpdfstring{\code{results/BENCHMARKS.md}}{results/BENCHMARKS.md})}
-We compare four models: \textbf{Global Only} (L1 prior + difficulty + forgetting, no personalization), \textbf{Individual Only} (unpooled Beta(1,1) per learner-skill), \textbf{Hier.\ Independent} (diagonal $\bm{\Sigma}$, zero cross-skill transfer), and \textbf{Hier.\ Correlated} (full model). Format below is \textbf{Log-Loss / ROC-AUC}:
+We compare five models: \textbf{Global Only} (L1 prior + difficulty + forgetting, no personalization), \textbf{Individual Only} (unpooled, flat Beta(1,1) prior per learner-skill: a lower bound, not a serious competitor), \textbf{Hier.\ Independent} (diagonal $\bm{\Sigma}$, zero cross-skill transfer), \textbf{Logistic (PFA)} (external baseline: a Performance Factors Analysis-style logistic regression on item, L1 $\times$ skill, forgetting and the learner's past right/wrong counts, \code{backend/engine/baselines.py}), and \textbf{Hier.\ Correlated} (full model). Format below is \textbf{Log-Loss / ROC-AUC}:
 
-\begin{center}\footnotesize
-\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.4cm} c c c >{\bfseries}c >{\raggedright\arraybackslash}X}
+\begin{center}\scriptsize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.6cm} c c c c >{\bfseries}c >{\raggedright\arraybackslash}X}
 \toprule
-\rowcolor{rowtint} History Bucket ($n$ = absorbed + 1) & Global Only & Individual Only & Hier.\ Indep. & Hier.\ Corr. & Corr.\ vs.\ Global (95\% CI) \\
+\rowcolor{rowtint} History Bucket ($n$ = absorbed + 1) & Global Only & Individual Only & Hier.\ Indep. & Logistic (PFA) & Hier.\ Corr. & Corr.\ vs.\ Global (95\% CI) \\
 \midrule
-First contact ($n=1\text{--}5$) & 0.3288 / 0.579 & 0.6882 / 0.500 & 0.3288 / 0.579 & 0.3288 / 0.579 & $0.00\%$ $[-0.02, +0.02]$ (pure prior) \\
-Cold, after 1st session (1--14) & 0.3058 / 0.577 & 0.4467 / 0.558 & 0.3039 / 0.600 & 0.3030 / 0.608 & \textbf{+0.89\%} $[+0.69, +1.12]$ \\
-Mid ($n=16\text{--}50$) & 0.3022 / 0.589 & 0.3826 / 0.570 & 0.2993 / 0.616 & 0.2980 / 0.624 & \textbf{+1.38\%} $[+1.11, +1.67]$ \\
-Warm ($n=51+$) & 0.2968 / 0.602 & 0.3221 / 0.594 & 0.2915 / 0.640 & 0.2903 / 0.648 & \textbf{+2.20\%} $[+1.87, +2.59]$ \\
+First contact ($n=1\text{--}5$) & 0.3288 / 0.579 & 0.6882 / 0.500 & 0.3288 / 0.579 & 0.3302 / 0.576 & 0.3288 / 0.579 & $0.00\%$ $[-0.02, +0.02]$ (pure prior) \\
+Cold, after 1st session (1--14) & 0.3058 / 0.577 & 0.4467 / 0.558 & 0.3039 / 0.600 & 0.3045 / 0.609 & 0.3030 / 0.608 & \textbf{+0.89\%} $[+0.69, +1.12]$ \\
+Mid ($n=16\text{--}50$) & 0.3022 / 0.589 & 0.3826 / 0.570 & 0.2993 / 0.616 & 0.2997 / 0.621 & 0.2980 / 0.624 & \textbf{+1.38\%} $[+1.11, +1.67]$ \\
+Warm ($n=51+$) & 0.2968 / 0.602 & 0.3221 / 0.594 & 0.2915 / 0.640 & 0.2914 / 0.641 & 0.2903 / 0.648 & \textbf{+2.20\%} $[+1.87, +2.59]$ \\
 \midrule
-\textbf{All test rows (919,991)} & 0.3027 / 0.595 & 0.3935 / 0.570 & 0.2988 / 0.625 & 0.2978 / 0.632 & \textbf{+1.63\%} $[+1.41, +1.88]$ \\
+\textbf{All test rows (919,991)} & 0.3027 / 0.595 & 0.3935 / 0.570 & 0.2988 / 0.625 & 0.2991 / 0.625 & 0.2978 / 0.632 & \textbf{+1.63\%} $[+1.41, +1.88]$ \\
 \bottomrule
 \end{tabularx}
 \end{center}
 
 \begin{itemize}
-  \item \textbf{Cold-start pooling:} Cuts first-contact log-loss in half (\code{0.329} vs.\ \code{0.688} unpooled).
+  \item \textbf{Against a standard baseline (\code{correlated} vs.\ \code{logistic (PFA)}):} the full model wins in every bucket, but narrowly: \textbf{0.43\%} lower log-loss overall (95\% CI $[0.33\%, 0.54\%]$), AUC \code{0.625 $\to$ 0.632}, top-10\% lift 1.81$\times$ $\to$ 1.91$\times$. In early sessions both rank errors equally well (AUC 0.609 vs.\ 0.608) and the advantage is calibration (ECE 0.013 vs.\ 0.004). Without cross-skill transfer the hierarchical model only ties the baseline.
+  \item \textbf{Cold start:} at first contact every pooled model \emph{is} the cohort prior, so it ties with Global Only (\code{0.329}) by construction. The unpooled model (\code{0.688}) starts from a flat 50\% guess when the real error rate is about 10\%, so beating it is a low bar.
   \item \textbf{Cross-skill transfer (\code{correlated} vs.\ \code{independent}):} Adds \textbf{+0.27\% to +0.43\%} further log-loss reduction in every post-first-contact bucket (+0.35\% overall, 95\% CI $[+0.29\%, +0.41\%]$, AUC \code{0.625 $\to$ 0.632}).
-  \item \textbf{Risk ranking \& calibration:} Top-10\% riskiest attempts error at \textbf{1.91$\times$} the base rate (prior alone: 1.57$\times$; unpooled: 1.22$\times$). Adaptive \textbf{ECE = 0.0030}.
-  \item \textbf{Temporal-forward check (frozen at Day 6):} Identical ordering (overall AUC \code{0.590 $\to$ 0.621}).
+  \item \textbf{Risk ranking \& calibration:} Top-10\% riskiest attempts error at \textbf{1.91$\times$} the base rate (prior alone: 1.57$\times$; unpooled: 1.22$\times$). Adaptive ECE = 0.0030.
+  \item \textbf{Temporal-forward check (frozen at Day 6):} Same ordering (overall AUC: prior \code{0.590}, logistic \code{0.615}, full model \code{0.621}).
   \item \textbf{Platform flywheel (cold-start $n \le 10$ as training pool grows):} AUC climbs monotonically from \textbf{0.525} (25 learners) $\to$ \textbf{0.565} (500 learners) $\to$ \textbf{0.588} (28,262 learners); log-loss drops from \code{0.3348} to \code{0.3219}.
-  \item \textbf{Counterfactual policy simulation (\code{simulate.py}):} Under default dynamics (ZPD-shaped learning gains, transfer 0.3), \textbf{Thompson/ZPD} reaches 80\% skills mastered in \textbf{10.5 sessions} vs.\ \textbf{16.5} for random and \textbf{21.0} for weakest-skill (faster than random for \textbf{97\%} of paired learners).
+  \item \textbf{Counterfactual policy simulation (\code{simulate.py}):} Under default dynamics (ZPD-shaped learning gains, transfer 0.3), Thompson/ZPD reaches 80\% skills mastered in 10.5 sessions vs.\ 16.5 for random and 21.0 for weakest-skill. Those assumptions favour the policy; with flat gains it is 5.0 vs.\ 5.0 (see the limitations below).
+  \item \textbf{For scale:} Settles \& Meeder (2016, Table 2) report AUC 0.538 for HLR and 0.542 for Leitner on the full dataset. Their setup differs (all language pairs, a time-based split, session recall rate as the target, pre-window history counts included), so the numbers are not comparable; they show that AUCs in this range are normal when $\sim$90\% of answers are correct.
   \item \textbf{Format bandit simulation:} Contextual Thompson sampling cuts cumulative regret from \code{435.6} (random) and \code{174.9} (non-contextual) down to \textbf{67.2} (\code{0.0078} regret/round in the final 1,000 rounds).
 \end{itemize}
 
@@ -701,7 +704,8 @@ Warm ($n=51+$) & 0.2968 / 0.602 & 0.3221 / 0.594 & 0.2915 / 0.640 & 0.2903 / 0.6
 \begin{calloutbox}[What the Data Can — and Cannot — Prove]
 \begin{enumerate}
   \item \textbf{Binary click data at $\sim$90\% accuracy carries weak signal per attempt.} Over Duolingo's 12-day window, measured within-learner improvement is tiny ($\gamma \approx 0.016$) and between-session drift did not help ($\kappa = 0$). That is precisely \emph{why} L1 cohort priors, cross-skill transfer, item difficulty, and high-signal teacher observations matter so much.
-  \item \textbf{Simulations depend on explicit assumptions.} Offline logs do not reveal what would have happened under an alternative exercise selector or format. Learning gains (\code{gain\_shape}, \code{transfer}, \code{learn\_rate}) and format effects are explicitly declared assumptions, stress-tested across sensitivity tables in \code{results/BENCHMARKS.md} (gains shrink when ZPD/transfer assumptions are turned off, but remain positive).
+  \item \textbf{The simulation shows the policy behaves as designed, not that it beats the alternatives.} Offline logs do not reveal what would have happened under an alternative exercise selector or format, so learning gains (\code{gain\_shape}, \code{transfer}, \code{learn\_rate}) and format effects are assumptions, swept in \code{results/BENCHMARKS.md}. The headline (10.5 sessions to master 80\% of skills vs.\ 16.5 for random) assumes learning gains peak at the same $\sim$72.5\% success rate the policy targets, and gives the engine the true learning rate. With flat gains the advantage mostly disappears: 5.0 vs.\ 5.0 sessions to 80\% mastered (8.0 vs.\ 9.5 to master every skill), and only 49\% of paired learners finish faster than random. The policy also still spends 65\% of practice on skills that are already mastered (random 72\%, weakest-skill 60\%). Only a live A/B test can show whether it helps real learners.
+  \item \textbf{``Cold start'' is cold to the model, not new to English.} These learners already had Duolingo history the model does not see (see the data facts above).
   \item \textbf{Teacher observation weight is a starting prior.} Counting a 1-click teacher observation as 3 tempered pseudo-attempts is a principled initial assumption until real teacher-reliability data is collected in production.
 \end{enumerate}
 \end{calloutbox}

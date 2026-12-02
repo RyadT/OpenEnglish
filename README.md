@@ -94,17 +94,26 @@ e ~ Binomial(n, P(error))
   earlier prediction moves).
 - Duolingo's `history_seen/history_correct` are **not** used. They predate the observed window
   and would leak "warm" information into what we call cold start.
+- **"Cold start" means cold to the model, not new to English.** HLR traces are review sessions
+  of words Duolingo had already taught: at their first observed row, the median learner had
+  already seen that word 5 times, last about 4 days earlier. The model sees none of that history,
+  so the cold rows measure what the cohort prior does with no data on the learner. How well it
+  works for learners who are genuinely new is not tested here.
 - Temporal-forward check: the population is fitted on train-learner events before day 6 and
   scored on test learners who first appear after day 6.
-- Ablations: `global_only`, `individual_only` (Beta(1,1) per learner-skill, no pooling),
-  `hierarchical_independent` (diagonal Σ), `hierarchical_correlated` (full model).
-  Paired Poisson-bootstrap CIs are taken over learners.
+- Ablations: `global_only`, `individual_only` (a flat Beta(1,1) prior per learner-skill, no
+  pooling: a lower bound, not a serious competitor), `hierarchical_independent` (diagonal Σ),
+  `hierarchical_correlated` (full model). Paired Poisson-bootstrap CIs are taken over learners.
+- External baseline (`backend/engine/baselines.py`): `logistic_pfa`, a Performance Factors
+  Analysis-style logistic regression on item, L1 × skill, forgetting and the learner's past
+  right/wrong counts (per skill and overall). It is fitted on train learners, its L2 strength is
+  chosen on validation learners, and it is scored with the same session-by-session protocol.
 
 ## Reproduce
 
 ```bash
 uv sync
-uv run pytest                                   # 37 tests: engine, leakage, fit recovery, API (~6 s)
+uv run pytest                                   # 40 tests: engine, leakage, baseline, fit recovery, API (~7 s)
 uv run python scripts/run_benchmarks.py         # full suite (~8 min); --quick for a 2-min smoke run
 ```
 
@@ -116,32 +125,49 @@ Outputs:
 - `results/benchmarks/*.json`: ablation, temporal, flywheel, hyper-parameter search, simulations.
 - `results/BENCHMARKS.md`: the report.
 
-## Results (held-out test learners, full run 2026-12-01)
+## Results (held-out test learners, full run 2026-12-03)
 
 Full tables, with 95% paired-bootstrap CIs, are in `results/BENCHMARKS.md`. Metric format is
 attempt-level log-loss / ROC-AUC.
 
-| bucket (n = events absorbed + 1) | global_only | individual_only | hier. independent | **hier. correlated** |
-|---|---|---|---|---|
-| first contact (n=1–5) | 0.3288 / 0.579 | 0.6882 / 0.500 | 0.3288 / 0.579 | **0.3288 / 0.579** |
-| cold, after first contact (absorbed 1–14) | 0.3058 / 0.577 | 0.4467 / 0.558 | 0.3039 / 0.600 | **0.3030 / 0.608** |
-| mid (16–50) | 0.3022 / 0.589 | 0.3826 / 0.570 | 0.2993 / 0.616 | **0.2980 / 0.624** |
-| warm (51+) | 0.2968 / 0.601 | 0.3221 / 0.594 | 0.2915 / 0.640 | **0.2903 / 0.648** |
-| all | 0.3027 / 0.595 | 0.3935 / 0.570 | 0.2988 / 0.625 | **0.2978 / 0.632** |
+| bucket (n = events absorbed + 1) | global_only | individual_only | hier. independent | logistic (PFA) | **hier. correlated** |
+|---|---|---|---|---|---|
+| first contact (n=1–5) | 0.3288 / 0.579 | 0.6882 / 0.500 | 0.3288 / 0.579 | 0.3302 / 0.576 | **0.3288 / 0.579** |
+| cold, after first contact (absorbed 1–14) | 0.3058 / 0.577 | 0.4467 / 0.558 | 0.3039 / 0.600 | 0.3045 / 0.609 | **0.3030 / 0.608** |
+| mid (16–50) | 0.3022 / 0.589 | 0.3826 / 0.570 | 0.2993 / 0.616 | 0.2997 / 0.621 | **0.2980 / 0.624** |
+| warm (51+) | 0.2968 / 0.602 | 0.3221 / 0.594 | 0.2915 / 0.640 | 0.2914 / 0.641 | **0.2903 / 0.648** |
+| all | 0.3027 / 0.595 | 0.3935 / 0.570 | 0.2988 / 0.625 | 0.2991 / 0.625 | **0.2978 / 0.632** |
 
-- **Cold start:** at first contact the cohort prior halves log-loss compared with no pooling
-  (0.329 vs 0.688). From the second session on, the full model beats the prior by 0.9–2.2%.
-  Cross-skill transfer adds a further +0.27–0.43% over the diagonal model; every CI excludes 0.
-- **Risk ranking:** the riskiest 10% of attempts error at 1.91× the base rate (prior alone: 1.57×).
-  ECE is 0.003.
-- **Temporal-forward:** with the model frozen at day 6 and scored on learners arriving later, the
-  ordering is the same (all-rows AUC 0.590 → 0.621).
-- **Flywheel:** cold-start AUC rises from 0.52 (25 training learners) through 0.54, 0.57 and 0.58
-  to 0.59 (28k). Cold log-loss falls from 0.3346 to 0.3219.
-- **Simulation:** under the default assumptions (ZPD-shaped gains, transfer 0.3), Thompson/ZPD
-  reaches 80% of skills mastered in 11 sessions, vs 17 for random and 21 for weakest-skill. It is
-  faster than random for 97% of paired learners. Gains shrink, but stay positive, when the learning
-  assumptions are removed (see the report).
+- **Personalisation:** over all held-out rows the full model lowers log-loss by
+  1.6% against the cohort prior alone (95% CI 1.4–1.9%) and raises AUC from
+  0.595 to 0.632. The gain grows with history (0.9% early, 2.2% for warm learners).
+  The riskiest 10% of attempts error at 1.91× the base rate (prior alone: 1.57×), and ECE is 0.003.
+- **Against a standard baseline:** the full model beats a tuned PFA-style logistic regression on
+  the learner's past right/wrong counts in every bucket, but narrowly: 0.43% lower log-loss
+  overall (95% CI 0.33–0.54%), AUC 0.625 → 0.632, top-10% lift 1.81× → 1.91×. In early
+  sessions both rank errors equally well (AUC 0.609 vs 0.608), and the advantage is
+  calibration (ECE 0.013 vs 0.004). Without cross-skill transfer the hierarchical model only ties
+  the baseline (0.2988 vs 0.2991), so transfer is what puts it ahead (+0.35%, CI
+  0.29–0.41%).
+- **Cold start:** at first contact every pooled model *is* the cohort prior, so it ties with
+  `global_only` (0.329) by construction. The unpooled model (0.688) starts from a flat 50% guess when
+  the real error rate is about 10%, so beating it is a low bar. "Cold" here means cold to the
+  model; see the protocol section.
+- **Temporal-forward:** with everything frozen at day 6 and scored on learners arriving later, the
+  ordering is the same (all-rows AUC: prior 0.590, logistic 0.615, full model 0.621).
+- **Flywheel:** cold-start AUC rises from 0.525 (25 training learners) through 0.542, 0.565 and 0.576
+  to 0.588 (28k). Cold log-loss falls from 0.3348 to 0.3219.
+- **For scale:** Settles & Meeder (2016, Table 2) report AUC 0.538 for HLR and 0.542 for Leitner on
+  the full dataset. Their setup differs (all language pairs, a time-based split, session recall
+  rate as the target, pre-window history counts included), so the numbers are not comparable;
+  they show that AUCs in this range are normal when ~90% of answers are correct.
+- **Simulation:** it shows the selection policy behaves as designed, not that it beats the
+  alternatives. Under the default assumptions Thompson/ZPD reaches 80% of skills mastered in
+  10.5 sessions, vs 16.5 for random and 21.0 for weakest-skill, but those assumptions favour
+  it: learning gains peak at the success rate it targets, and the engine is given the true
+  learning rate. With flat gains the advantage mostly disappears (5.0 vs 5.0 sessions; 49% of
+  paired learners faster than random), and the policy still spends 65% of practice on skills that
+  are already mastered. Only a live A/B test can show it helps real learners.
 - **What the data says about learning:** within the 12-day window, learners barely improve
   (gamma ≈ 0.016 logit per log-attempt), and between-session drift did not help (kappa = 0 was
   selected). At ~90% success, binary outcomes carry little evidence about mastery. That is why

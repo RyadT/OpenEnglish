@@ -669,5 +669,65 @@
       0.0,
       0.01
     ]
+  },
+  "logistic_pfa": {
+    "grid_C": [
+      0.01,
+      0.1,
+      1.0,
+      10.0
+    ],
+    "main": [
+      {
+        "C": 0.01,
+        "valid_logloss": 0.303464488632444,
+        "valid_auc": 0.6216293620377857,
+        "iterations": 5
+      },
+      {
+        "C": 0.1,
+        "valid_logloss": 0.3030750012658016,
+        "valid_auc": 0.6246816017415888,
+        "iterations": 5
+      },
+      {
+        "C": 1.0,
+        "valid_logloss": 0.30304754262960587,
+        "valid_auc": 0.6250579603809785,
+        "iterations": 6
+      },
+      {
+        "C": 10.0,
+        "valid_logloss": 0.303094415680701,
+        "valid_auc": 0.6250132383536567,
+        "iterations": 6
+      }
+    ],
+    "temporal": [
+      {
+        "C": 0.01,
+        "valid_logloss": 0.3012341763170534,
+        "valid_auc": 0.6189281039293144,
+        "iterations": 5
+      },
+      {
+        "C": 0.1,
+        "valid_logloss": 0.3007021024431481,
+        "valid_auc": 0.6232509416104414,
+        "iterations": 5
+      },
+      {
+        "C": 1.0,
+        "valid_logloss": 0.300650636528627,
+        "valid_auc": 0.6239205655458787,
+        "iterations": 6
+      },
+      {
+        "C": 10.0,
+        "valid_logloss": 0.30073923107378264,
+        "valid_auc": 0.6237337256829071,
+        "iterations": 6
+      }
+    ]
   }
 }

@@ -83,6 +83,10 @@
         "tau2_at_grid_edge": false
       }
     },
+    "logistic_pfa_C": {
+      "main": 1.0,
+      "temporal": 1.0
+    },
     "calib": -0.11360070345337311,
     "lam": [
       0.03363092371379917,
@@ -127,5 +131,5 @@
     "sigma_beta": 0.9668524080793128,
     "em_iterations": 25
   },
-  "runtime_seconds": 465.3
+  "runtime_seconds": 496.3
 }

@@ -78,9 +78,10 @@ One row represents a learner practicing one specific English lexeme during a sin
 - `delta`: Seconds since this learner last practiced this word (converted to hours $\Delta t$).
 - `session_seen` ($n$) and `session_correct` ($c$): How many times the word appeared in that session and how many were answered correctly. Errors are $e = n - c$.
 
-> **Two critical data facts:**
+> **Three critical data facts:**
 > 1. **No difficulty labels exist in the data.** Duolingo does *not* provide question difficulty scores — our model learns every item's difficulty purely from student pass/fail behavior.
 > 2. **We intentionally ignore Duolingo's `history_seen` and `history_correct` columns.** Those columns summarize activity from *before* the 12-day observation window. Using them would cheat on cold-start evaluation by leaking "warm" past performance into a supposedly brand-new student.
+> 3. **"Cold start" means cold to the model, not new to English.** HLR traces are review sessions of words Duolingo had already taught: at their first observed row, the median learner had already seen that word 5 times, last about 4 days earlier. Our cold rows therefore measure what the cohort prior does with no data on the learner. How well it works for learners who are genuinely new is not tested.
 
 ### 2.2 Mapping 2,980 Words into 18 ESL Grammar Skills
 Every lexeme in Duolingo carries an Apertium linguistic tag (e.g., `<pr>` for preposition, `<vblex><past>` for past-tense verb). [build_hlr_slice.py](../scripts/build_hlr_slice.py#L25-L97) deterministically maps all 2,980 lexemes into **$K = 18$ ESL grammar skills** ([skills.py](../backend/engine/skills.py)), which also group into 4 broader families used by the format bandit:
@@ -238,7 +239,7 @@ Before a brand-new student answers anything, we initialize them directly from th
 
 $$\mathbf{m} = \boldsymbol{\mu}_{\text{L1}}, \qquad \mathbf{P} = \boldsymbol{\Sigma}$$
 
-Instead of guessing 50/50, we already know what a typical Spanish or Portuguese speaker struggles with — immediately **cutting cold-start log-loss in half** (`0.329` vs. `0.688`).
+Instead of guessing 50/50, we start from what a typical Spanish or Portuguese speaker struggles with. At this point every pooled model *is* the cohort prior, so on first-session rows it ties with the population-only model (`0.329` log-loss). That is far better than a model with no pooling, which starts from a flat 50% guess (`0.688`), but that is a weak bar when the real error rate is about 10%. Personalisation pays off from the second session on (§8.3).
 
 ### 5.2 Optional Time Drift Between Sessions
 If time $\Delta t_{\text{gap}}$ (in hours) passes between sessions and $\kappa > 0$, we re-inflate uncertainty before predicting:
@@ -292,7 +293,7 @@ And labels the exact evidence source for teachers and students: `cohort prior on
 ## 6. Adaptive Question & Format Selection
 
 ### 6.1 Why We Do *Not* Just Drill the Student's Lowest-Scoring Skill
-At first glance, "always serve the skill with the lowest score" sounds obvious. In practice (and in our benchmarks), greedy weakest-skill selection actually performed **worse than random** (taking 21 sessions vs. 16.5 for random to master 80% of skills). Why?
+At first glance, "always serve the skill with the lowest score" sounds obvious. In our counterfactual simulation, greedy weakest-skill selection was **never faster than random** in any scenario (21 sessions vs. 16.5 for random to master 80% of skills under the default assumptions). The simulation rests on assumed learning dynamics (§8.4), but the reasons are general:
 - It hammers frustrating items where the student keeps failing (bad for both learning and retention).
 - It gets stuck on noisy early misses instead of exploring uncertain skills.
 - It ignores which items teach the engine the most about *other* correlated skills.
@@ -398,31 +399,34 @@ All metrics are computed at the exact **attempt level** (each row contributes $e
 ### 8.3 Key Benchmark Results ([BENCHMARKS.md](../results/BENCHMARKS.md))
 
 #### Held-Out Test Ablation (Attempt Log-Loss / ROC-AUC)
-Comparing 4 models: **Global Only** (L1 prior + difficulty + forgetting, never personalizes), **Individual Only** (unpooled Beta(1,1) per learner-skill), **Hierarchical Independent** (personalizes, but diagonal $\boldsymbol{\Sigma}$ = zero cross-skill transfer), and **Hierarchical Correlated** (full model).
+Comparing 5 models: **Global Only** (L1 prior + difficulty + forgetting, never personalizes), **Individual Only** (unpooled, flat Beta(1,1) prior per learner-skill: a lower bound, not a serious competitor), **Hierarchical Independent** (personalizes, but diagonal $\boldsymbol{\Sigma}$ = zero cross-skill transfer), **Logistic (PFA)** (external baseline: a Performance Factors Analysis-style logistic regression on item, L1 × skill, forgetting and the learner's past right/wrong counts, in [baselines.py](../backend/engine/baselines.py)), and **Hierarchical Correlated** (full model).
 
-| History Bucket ($n$ = absorbed events + 1) | Global Only | Individual Only | Hier. Independent | **Hier. Correlated** | Correlated vs. Global (95% CI) |
-|---|---|---|---|---|---|
-| First contact ($n = 1\text{–}5$) | `0.3288 / 0.579` | `0.6882 / 0.500` | `0.3288 / 0.579` | **`0.3288 / 0.579`** | `0.00% [-0.02, +0.02]` *(pure prior)* |
-| Cold, after 1st session (1–14 absorbed) | `0.3058 / 0.577` | `0.4467 / 0.558` | `0.3039 / 0.600` | **`0.3030 / 0.608`** | **`+0.89% [+0.69, +1.12]`** |
-| Mid ($n = 16\text{–}50$) | `0.3022 / 0.589` | `0.3826 / 0.570` | `0.2993 / 0.616` | **`0.2980 / 0.624`** | **`+1.38% [+1.11, +1.67]`** |
-| Warm ($n = 51+$) | `0.2968 / 0.602` | `0.3221 / 0.594` | `0.2915 / 0.640` | **`0.2903 / 0.648`** | **`+2.20% [+1.87, +2.59]`** |
-| **All test rows (`919,991`)** | `0.3027 / 0.595` | `0.3935 / 0.570` | `0.2988 / 0.625` | **`0.2978 / 0.632`** | **`+1.63% [+1.41, +1.88]`** |
+| History Bucket ($n$ = absorbed events + 1) | Global Only | Individual Only | Hier. Independent | Logistic (PFA) | **Hier. Correlated** | Correlated vs. Global (95% CI) |
+|---|---|---|---|---|---|---|
+| First contact ($n = 1\text{–}5$) | `0.3288 / 0.579` | `0.6882 / 0.500` | `0.3288 / 0.579` | `0.3302 / 0.576` | **`0.3288 / 0.579`** | `0.00% [-0.02, +0.02]` *(pure prior)* |
+| Cold, after 1st session (1–14 absorbed) | `0.3058 / 0.577` | `0.4467 / 0.558` | `0.3039 / 0.600` | `0.3045 / 0.609` | **`0.3030 / 0.608`** | **`+0.89% [+0.69, +1.12]`** |
+| Mid ($n = 16\text{–}50$) | `0.3022 / 0.589` | `0.3826 / 0.570` | `0.2993 / 0.616` | `0.2997 / 0.621` | **`0.2980 / 0.624`** | **`+1.38% [+1.11, +1.67]`** |
+| Warm ($n = 51+$) | `0.2968 / 0.602` | `0.3221 / 0.594` | `0.2915 / 0.640` | `0.2914 / 0.641` | **`0.2903 / 0.648`** | **`+2.20% [+1.87, +2.59]`** |
+| **All test rows (`919,991`)** | `0.3027 / 0.595` | `0.3935 / 0.570` | `0.2988 / 0.625` | `0.2991 / 0.625` | **`0.2978 / 0.632`** | **`+1.63% [+1.41, +1.88]`** |
 
+- **Against a standard baseline (`correlated` vs. `logistic (PFA)`):** the full model wins in every bucket, but narrowly: `0.43%` lower log-loss overall (95% CI `[0.33%, 0.54%]`), AUC `0.625 → 0.632`, top-10% lift `1.81× → 1.91×`. In early sessions both rank errors equally well (AUC `0.609` vs. `0.608`) and the advantage is calibration (ECE `0.013` vs. `0.004`). Without cross-skill transfer the hierarchical model only ties the baseline (`0.2988` vs. `0.2991`).
 - **Cross-skill transfer (`correlated` vs. `independent`):** Adds `+0.27%` to `+0.43%` further log-loss reduction across every post-first-contact bucket (`+0.35%` overall, 95% CI `[+0.29%, +0.41%]`, AUC `0.625 → 0.632`).
-- **Risk lift & calibration:** Top-10% riskiest attempts error at **1.91×** the base rate (vs. `1.57×` prior-only and `1.22×` individual-only). Calibration ECE is **0.0030** (virtually perfect).
-- **Temporal-forward check (frozen at Day 6):** Same exact ordering (`all` AUC `0.590 → 0.621`).
+- **Risk lift & calibration:** Top-10% riskiest attempts error at **1.91×** the base rate (vs. `1.57×` prior-only and `1.22×` individual-only). Calibration ECE is **0.0030**.
+- **Temporal-forward check (frozen at Day 6):** Same ordering (`all` AUC: prior `0.590`, logistic `0.615`, full model `0.621`).
 - **Platform flywheel (cold-start $n \le 10$ as training pool grows):**
   - 25 learners → AUC `0.525`, log-loss `0.3348`
   - 500 learners → AUC `0.565`, log-loss `0.3246`
   - 28,262 learners → AUC **`0.588`**, log-loss **`0.3219`** (vs. `0.6275` unpooled).
-- **Counterfactual policy simulation ([simulate.py](../backend/engine/simulate.py)):** Under default dynamics (ZPD-shaped learning gains, transfer `0.3`), **Thompson/ZPD** reaches 80% of skills mastered in **10.5 sessions** vs. **16.5** for random and **21.0** for weakest-skill (faster than random for **97%** of paired learners).
+- **Counterfactual policy simulation ([simulate.py](../backend/engine/simulate.py)):** Under default dynamics (ZPD-shaped learning gains, transfer `0.3`), Thompson/ZPD reaches 80% of skills mastered in `10.5` sessions vs. `16.5` for random and `21.0` for weakest-skill. Those assumptions favour the policy; with flat gains it is `5.0` vs. `5.0` (see §8.4).
+- **For scale:** Settles & Meeder (2016, Table 2) report AUC `0.538` for HLR and `0.542` for Leitner on the full dataset. Their setup differs (all language pairs, a time-based split, session recall rate as the target, pre-window history counts included), so the numbers are not comparable; they show that AUCs in this range are normal when ~90% of answers are correct.
 - **Format bandit simulation:** Contextual Thompson sampling cuts cumulative regret from `435.6` (uniform random) and `174.9` (non-contextual) down to **`67.2`** (`0.0078` regret/round in the final 1,000 rounds).
 
 ### 8.4 Honest Empirical Caveats
 Being upfront about what the data *can* and *cannot* prove is core to this design:
 1. **Binary outcomes at ~90% accuracy carry weak per-click signal.** Over Duolingo's 12-day window, measured within-learner improvement is tiny ($\gamma \approx 0.016$) and between-session drift didn't help ($\kappa = 0$). That is *why* pooling across L1 cohorts, borrowing across correlated skills, modeling item difficulty, and capturing rich teacher observations matter so much.
-2. **Simulations rely on explicit learning-rate & format assumptions.** Offline observational logs do not reveal what would have happened under a different exercise selector or remediation format. All simulated learning dynamics (`gain_shape`, `transfer`, `learn_rate`, `engine_knows_learning`) are explicitly parameterized and stress-tested across sensitivity tables in [BENCHMARKS.md](../results/BENCHMARKS.md#L60-L89) (gains shrink when ZPD/transfer assumptions are removed, but stay positive).
+2. **The simulation shows the policy behaves as designed, not that it beats the alternatives.** Offline logs cannot show what would have happened under a different exercise selector or remediation format, so the simulated learning dynamics (`gain_shape`, `transfer`, `learn_rate`, `engine_knows_learning`) are assumptions, swept in [BENCHMARKS.md](../results/BENCHMARKS.md#4-counterfactual-policy-simulation-real-data-calibrated). The headline (10.5 sessions to master 80% of skills vs. 16.5 for random) assumes learning gains peak at the same ~72.5% success rate the policy targets, and gives the engine the true learning rate. With flat gains the advantage mostly disappears: 5.0 vs. 5.0 sessions to 80% mastered (8.0 vs. 9.5 to master every skill), and only 49% of paired learners finish faster than random. The policy also still spends 65% of practice on skills that are already mastered (random 72%, weakest-skill 60%). Only a live A/B test can show whether it helps real learners.
 3. **Teacher evidence weight is a prior assumption.** Treating a teacher's 1-click observation as 3 tempered pseudo-attempts is a principled starting prior until real live-class teacher reliability data is collected and calibrated.
+4. **"Cold start" is cold to the model, not new to English** (see the data facts in §2): these learners already had Duolingo history the model does not see.
 
 ---
 

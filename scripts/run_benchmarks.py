@@ -31,6 +31,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from backend.engine.baselines import fit_pfa_tuned  # noqa: E402
 from backend.engine.data import Events, load_dataset, split_users  # noqa: E402
 from backend.engine.evaluate import (  # noqa: E402
     SessionStructure,
@@ -48,6 +49,10 @@ from backend.engine.skills import L1S, SKILL_LABELS, SKILLS  # noqa: E402
 OUT = ROOT / "results" / "benchmarks"
 MODELS = ROOT / "models"
 ABLATIONS = ("global_only", "individual_only", "hierarchical_independent", "hierarchical_correlated")
+# External baseline: PFA-style logistic regression on past right/wrong counts (backend/engine/baselines.py).
+EXTERNAL = "logistic_pfa"
+PFA_GRID = (0.01, 0.1, 1.0, 10.0)  # inverse L2 strength, chosen on validation learners
+REPORTED = ("global_only", "individual_only", "hierarchical_independent", EXTERNAL, "hierarchical_correlated")
 
 # n = 1 + number of the learner's events the model had absorbed when it scored the row.
 BUCKETS = {
@@ -136,8 +141,11 @@ def evaluate_predictions(preds: dict, ev: Events, st: SessionStructure, n_boot: 
         A = np.bincount(st.inv[s], weights=ev.n[s], minlength=U)
         L = {k: np.bincount(st.inv[s], weights=row_ll[k][s], minlength=U) for k in preds}
         ci = {}
-        for a, b in [("hierarchical_correlated", "global_only"), ("hierarchical_correlated", "hierarchical_independent"),
-                     ("hierarchical_correlated", "individual_only"), ("hierarchical_independent", "global_only")]:
+        pairs = [("hierarchical_correlated", "global_only"), ("hierarchical_correlated", "hierarchical_independent"),
+                 ("hierarchical_correlated", "individual_only"), ("hierarchical_independent", "global_only")]
+        if EXTERNAL in preds:
+            pairs.append(("hierarchical_correlated", EXTERNAL))
+        for a, b in pairs:
             diff = (W @ (L[b] - L[a])) / (W @ A)  # positive = a has lower log-loss than b
             rel = diff / ((W @ L[b]) / (W @ A))
             ci[f"{a}_vs_{b}"] = {
@@ -258,27 +266,63 @@ def fmt(x: float, nd: int = 4) -> str:
     return f"{x:.{nd}f}"
 
 
+def simulation_reading_notes(sims: dict) -> list[str]:
+    """Plain statement of what the policy simulation does and does not show, with numbers from the run."""
+    try:
+        d = sims["default (ZPD gains, transfer 0.3)"]["policies"]
+        f = sims["flat gains, transfer 0.3"]["policies"]
+        z = sims["ZPD gains, no transfer"]["policies"]
+    except KeyError:
+        return []
+    cap = sims["default (ZPD gains, transfer 0.3)"]["config"]["n_sessions"] + 1
+    ts, rnd, wk = "hierarchical_ts_zpd", "random", "weakest_skill"
+    out = ["", "How to read this: the simulation shows the policy behaves as designed, not that it beats the alternatives. "
+           f"The default scenario ({d[ts]['sessions_to_80pct_mastered_median']:.1f} sessions to master 80% of skills vs "
+           f"{d[rnd]['sessions_to_80pct_mastered_median']:.1f} for random) assumes learning gains peak at the same ~72.5% success rate the policy targets, "
+           "and gives the engine the true learning rate. With flat gains the advantage mostly disappears: "
+           f"{f[ts]['sessions_to_80pct_mastered_median']:.1f} vs {f[rnd]['sessions_to_80pct_mastered_median']:.1f} sessions to 80% mastered "
+           f"({f[ts]['sessions_to_all_mastered_median']:.1f} vs {f[rnd]['sessions_to_all_mastered_median']:.1f} to master every skill), and "
+           f"{100 * f[ts]['paired_share_faster_than_random_80pct']:.0f}% of paired learners finish faster than random. "
+           f"Under the default assumptions the policy still spends {100 * d[ts]['share_practice_on_already_mastered']:.0f}% of practice on "
+           f"skills that are already mastered (random {100 * d[rnd]['share_practice_on_already_mastered']:.0f}%, "
+           f"weakest-skill {100 * d[wk]['share_practice_on_already_mastered']:.0f}%)."]
+    if all(z[p]["sessions_to_80pct_mastered_median"] >= cap for p in z):
+        out[-1] += (f" Without cross-skill transfer, no policy's median learner reaches 80% mastered within {cap - 1} sessions, "
+                    "so those rows say little.")
+    out[-1] += " Only a live A/B test can show whether the policy helps real learners."
+    return out
+
+
 def write_markdown(summary: dict, ablation: dict, temporal: dict, fly: dict, sims: dict, fmt_sim: dict, hp: dict) -> str:
     L = ["# Benchmark report: Adaptive Learner Intelligence Engine", ""]
     L += [f"Data: Duolingo HLR traces, English learners with Spanish/Portuguese L1 ({summary['data']['events']:,} events, {summary['data']['learners']:,} learners).",
           f"Split by learner: {summary['split']['train']:,} train / {summary['split']['valid']:,} validation / {summary['split']['test']:,} test. "
           "Test learners never touch the population fit, tuning or calibration; every row is scored with pre-session state only.", ""]
     L += ["## 1. Ablation on held-out test learners (prequential)", "",
-          "Attempt-level log-loss (lower is better) / ROC-AUC. n = position in the learner's stream as seen by the model.", "",
-          "| bucket | rows | global_only | individual_only | hier. independent | **hier. correlated** | corr vs global (95% CI) |",
-          "|---|---|---|---|---|---|---|"]
+          "Attempt-level log-loss (lower is better) / ROC-AUC. n = position in the learner's stream as seen by the model. "
+          "`logistic (PFA)` is an external baseline: a logistic regression on item, L1 x skill, forgetting and the learner's past "
+          "right/wrong counts per skill and overall (Performance Factors Analysis style, backend/engine/baselines.py), fitted on "
+          "training learners with its L2 strength chosen on validation learners and scored with the same session-by-session protocol.", "",
+          "| bucket | rows | global_only | individual_only | hier. independent | logistic (PFA) | **hier. correlated** | corr vs global (95% CI) |",
+          "|---|---|---|---|---|---|---|---|"]
     for b in ["first_session_only", "cold_n1_5", "cold_n6_15", "cold_after_first_contact", "mid_n16_50", "warm_n51_plus", "all"]:
         r = ablation["buckets"][b]
         ci = r["_paired_bootstrap"]["hierarchical_correlated_vs_global_only"]
-        cells = [f"{fmt(r[k]['logloss'])} / {fmt(r[k]['auc'], 3)}" for k in ABLATIONS]
+        cells = [f"{fmt(r[k]['logloss'])} / {fmt(r[k]['auc'], 3)}" if k in r else "-" for k in REPORTED]
         cells[-1] = f"**{cells[-1]}**"
         L.append(f"| {b} | {r['global_only']['rows']:,} | " + " | ".join(cells) +
                  f" | {ci['relative_reduction_pct']:+.2f}% [{ci['relative_reduction_pct_ci95'][0]:+.2f}, {ci['relative_reduction_pct_ci95'][1]:+.2f}] |")
+    allb = ablation["buckets"]["all"]
+    shown = [k for k in REPORTED if k in allb]
     L += ["", "Why n=1-5 shows identical pooled models: the model scores a whole session with pre-session state and first sessions "
-          "average ~8 rows, so almost every row in that bucket is a first-session row where every pooled model *is* the L1 cohort prior. "
-          "The comparison that matters there is pooling vs. no pooling (individual_only). `cold_after_first_contact` (1 <= absorbed events <= 14) "
-          "isolates the rows where personalisation can act.", "",
-          "Error lift in the top-10% riskiest attempts (all test rows): " + ", ".join(f"{k} {ablation['buckets']['all'][k]['lift_top10']:.2f}x" for k in ABLATIONS), ""]
+          "average ~8 rows, so almost every row in that bucket is a first-session row where every pooled model *is* the L1 cohort prior "
+          "and ties with global_only by construction. individual_only uses a flat Beta(1,1) prior, i.e. it starts from a 50% error guess "
+          "when the real rate is about 10%: it is a no-pooling lower bound, not a serious competitor. `cold_after_first_contact` "
+          "(1 <= absorbed events <= 14) isolates the rows where personalisation can act.", "",
+          "\"Cold\" means cold to the model, not new to English: HLR traces are review sessions of words Duolingo had already taught, "
+          "so these learners have history the model never sees (pre-window counts are deliberately not used). How the cohort prior "
+          "works for genuinely new learners is not tested here.", "",
+          "Error lift in the top-10% riskiest attempts (all test rows): " + ", ".join(f"{k} {allb[k]['lift_top10']:.2f}x" for k in shown), ""]
     L += ["", "Cross-skill transfer (correlated vs independent), paired bootstrap over learners:", ""]
     L += ["| bucket | log-loss reduction | 95% CI | AUC indep -> corr |", "|---|---|---|---|"]
     for b in ["cold_n1_5", "cold_n6_15", "cold_after_first_contact", "mid_n16_50", "warm_n51_plus", "all"]:
@@ -286,14 +330,28 @@ def write_markdown(summary: dict, ablation: dict, temporal: dict, fly: dict, sim
         ci = r["_paired_bootstrap"]["hierarchical_correlated_vs_hierarchical_independent"]
         L.append(f"| {b} | {ci['relative_reduction_pct']:+.2f}% | [{ci['relative_reduction_pct_ci95'][0]:+.2f}, {ci['relative_reduction_pct_ci95'][1]:+.2f}] | "
                  f"{fmt(r['hierarchical_independent']['auc'], 4)} -> {fmt(r['hierarchical_correlated']['auc'], 4)} |")
-    L += ["", "Calibration (ECE, adaptive bins) on all test rows: " + ", ".join(f"{k} {ablation['buckets']['all'][k]['ece']:.4f}" for k in ABLATIONS), ""]
+    L += ["", "Calibration (ECE, adaptive bins) on all test rows: " + ", ".join(f"{k} {allb[k]['ece']:.4f}" for k in shown), ""]
+    pair = f"hierarchical_correlated_vs_{EXTERNAL}"
+    if pair in allb["_paired_bootstrap"]:
+        L += ["Hierarchical correlated vs the logistic (PFA) baseline, paired bootstrap over learners:", "",
+              "| bucket | log-loss reduction | 95% CI | AUC logistic -> corr | top-10% lift logistic -> corr |", "|---|---|---|---|---|"]
+        for b in ["cold_n1_5", "cold_after_first_contact", "mid_n16_50", "warm_n51_plus", "all"]:
+            r = ablation["buckets"][b]
+            ci = r["_paired_bootstrap"][pair]
+            L.append(f"| {b} | {ci['relative_reduction_pct']:+.2f}% | [{ci['relative_reduction_pct_ci95'][0]:+.2f}, {ci['relative_reduction_pct_ci95'][1]:+.2f}] | "
+                     f"{fmt(r[EXTERNAL]['auc'], 4)} -> {fmt(r['hierarchical_correlated']['auc'], 4)} | "
+                     f"{r[EXTERNAL]['lift_top10']:.2f}x -> {r['hierarchical_correlated']['lift_top10']:.2f}x |")
+        L += ["", "For scale: Settles & Meeder (2016, Table 2) report AUC 0.538 for HLR and 0.542 for Leitner on the full HLR dataset. "
+              "Their setup differs (all language pairs, a time-based 90/10 split, session recall rate as the target, and the pre-window "
+              "history counts left out here), so the numbers are not directly comparable; they mainly show that AUCs in this range are "
+              "normal for this data, where about 90% of answers are correct.", ""]
     L += ["## 2. Temporal-forward robustness (model frozen at day 6, learners arriving afterwards)", "",
-          "| bucket | rows | global_only | individual_only | hier. independent | **hier. correlated** |", "|---|---|---|---|---|---|"]
+          "| bucket | rows | global_only | individual_only | hier. independent | logistic (PFA) | **hier. correlated** |", "|---|---|---|---|---|---|---|"]
     for b in ["cold_n1_5", "cold_after_first_contact", "mid_n16_50", "warm_n51_plus", "all"]:
         r = temporal["ablation"]["buckets"].get(b)
         if r is None:
             continue
-        L.append(f"| {b} | {r['global_only']['rows']:,} | " + " | ".join(f"{fmt(r[k]['logloss'])} / {fmt(r[k]['auc'], 3)}" for k in ABLATIONS) + " |")
+        L.append(f"| {b} | {r['global_only']['rows']:,} | " + " | ".join(f"{fmt(r[k]['logloss'])} / {fmt(r[k]['auc'], 3)}" if k in r else "-" for k in REPORTED) + " |")
     L += ["", "## 3. Platform flywheel: cold-start (n <= 10) on a fixed test cohort as the training pool grows", "",
           "| training learners | global_only | hier. independent | **hier. correlated** | corr AUC |", "|---|---|---|---|---|"]
     for row in fly["summary"]:
@@ -310,6 +368,7 @@ def write_markdown(summary: dict, ablation: dict, temporal: dict, fly: dict, sim
         for p, v in res["policies"].items():
             L.append(f"| {name} | {p} | {v['sessions_to_50pct_mastered_median']:.1f} | {v['sessions_to_80pct_mastered_median']:.1f} | {v['sessions_to_all_mastered_median']:.1f} | "
                      f"{100 * v['share_reaching_all_mastered']:.0f}% | {100 * v['frac_skills_mastered_after_20_sessions']:.0f}% | {100 * v['share_practice_on_already_mastered']:.0f}% | {100 * v['paired_share_faster_than_random_80pct']:.0f}% |")
+    L += simulation_reading_notes(sims)
     L += ["", "Remediation-format bandit (synthetic format effects; real L1/skill/mastery context mix):", "",
           "| policy | mean reward (no recurrence) | cumulative regret | regret/round, last 1000 |", "|---|---|---|---|"]
     for p, v in fmt_sim["policies"].items():
@@ -404,10 +463,14 @@ def main() -> None:
     log("prequential evaluation on held-out test learners")
     st_te = session_structure(te)
     preds = predict_all(models, te, st_te)
+    log("external baseline: PFA-style logistic regression (fit on training learners, L2 chosen on validation learners)")
+    pfa, pfa_rows = fit_pfa_tuned(tr, va, ds.n_items, PFA_GRID)
+    log(f"  selected C={pfa.C}: " + ", ".join(f"C={r['C']} valid logloss {r['valid_logloss']:.5f}" for r in pfa_rows))
+    preds[EXTERNAL] = pfa.predict(te, st_te)
     ablation = evaluate_predictions(preds, te, st_te)
     for b in ["first_session_only", "cold_n1_5", "cold_n6_15", "cold_after_first_contact", "mid_n16_50", "warm_n51_plus", "all"]:
         r = ablation["buckets"][b]
-        log(f"  {b:26s} " + "  ".join(f"{k[:12]}={r[k]['logloss']:.4f}/{r[k]['auc']:.3f}" for k in ABLATIONS))
+        log(f"  {b:26s} " + "  ".join(f"{k[:12]}={r[k]['logloss']:.4f}/{r[k]['auc']:.3f}" for k in REPORTED))
 
     # ---- 4. temporal-forward robustness
     log("temporal-forward robustness check")
@@ -423,6 +486,9 @@ def main() -> None:
     best_pre, hp_pre = tune(base_pre, tr_pre, va_pre, tgrid, "temporal")
     models_pre = build_models(base_pre, best_pre, tr_pre)
     st_late = session_structure(te_late)
+    pfa_pre, pfa_pre_rows = fit_pfa_tuned(tr_pre, va_pre, ds.n_items, PFA_GRID)
+    preds_late = predict_all(models_pre, te_late, st_late)
+    preds_late[EXTERNAL] = pfa_pre.predict(te_late, st_late)
     temporal = {
         "t_cut_unix": t_cut,
         "train_events_before_cut": int(len(tr_pre)),
@@ -430,11 +496,11 @@ def main() -> None:
         "test_learners_arriving_after_cut": int(len(st_late.users)),
         "test_events": int(len(te_late)),
         "selected": best_pre,
-        "ablation": evaluate_predictions(predict_all(models_pre, te_late, st_late), te_late, st_late, detailed=False),
+        "ablation": evaluate_predictions(preds_late, te_late, st_late, detailed=False),
     }
     for b in ["cold_n1_5", "cold_after_first_contact", "all"]:
         r = temporal["ablation"]["buckets"][b]
-        log(f"  [temporal] {b:26s} " + "  ".join(f"{k[:12]}={r[k]['logloss']:.4f}/{r[k]['auc']:.3f}" for k in ABLATIONS))
+        log(f"  [temporal] {b:26s} " + "  ".join(f"{k[:12]}={r[k]['logloss']:.4f}/{r[k]['auc']:.3f}" for k in REPORTED))
 
     # ---- 5. flywheel
     log("platform flywheel experiment")
@@ -477,6 +543,7 @@ def main() -> None:
             "skills": list(SKILLS),
             "skill_labels": SKILL_LABELS,
             "selected": best,
+            "logistic_pfa_C": {"main": pfa.C, "temporal": pfa_pre.C},
             "calib": corr_model.calib,
             "lam": corr_model.lam.tolist(),
             "gamma": corr_model.gamma.tolist(),
@@ -489,7 +556,8 @@ def main() -> None:
         "summary.json": summary,
         "ablation_test.json": ablation,
         "temporal_forward.json": temporal,
-        "hyperparameter_search.json": {"main": hp_rows, "temporal": hp_pre, "grid": grid},
+        "hyperparameter_search.json": {"main": hp_rows, "temporal": hp_pre, "grid": grid,
+                                       "logistic_pfa": {"grid_C": list(PFA_GRID), "main": pfa_rows, "temporal": pfa_pre_rows}},
         "flywheel.json": fly,
         "policy_simulation.json": sims,
         "format_bandit_simulation.json": fmt_sim,
